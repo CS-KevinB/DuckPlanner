@@ -84,3 +84,4 @@ vercel --prod
 
 Kinsey Williams - kinseyaw@email.sc.edu / williamskinseya@gmail.com
 Risha Patel - rishap@email.sc.edu
+Kevin Buie - buiek@email.sc.edu / 2kevinbe@gmail.com

@@ -6,12 +6,15 @@ This is a react webapp with an express.js backend that allows users to create an
 
 In order to build this project you first have to install:
 
--   [Node.js](https://nodejs.org/en/)
--   [Yarn](https://classic.yarnpkg.com/en/)
+- [Node.js](https://nodejs.org/en/)
+- [Yarn](https://classic.yarnpkg.com/en/)
+
 ```
 npm install -g yarn
 ```
--   [Docker Desktop](https://www.docker.com/products/docker-desktop/) - download and run the following commands
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) - download and run the following commands
+
 ```
 docker pull postgres
 docker run --name postgres -e POSTGRES_PASSWORD=<password> -d -p 5432:5432 postgres
@@ -22,13 +25,16 @@ docker run --name postgres -e POSTGRES_PASSWORD=<password> -d -p 5432:5432 postg
 ## Setup
 
 - From the root directory, run:
+
 ```
 yarn
 ```
 
 ### backend
+
 - Copy .env.example and rename it to .env, adding your postgresql database url
-Run the following commands in the backend directory
+  Run the following commands in the backend directory
+
 ```
 npx prisma migrate dev --name init
 yarn build
@@ -36,7 +42,9 @@ yarn dev
 ```
 
 ### frontend
+
 run the following commang in the frontend directory
+
 ```
 yarn dev
 ```
@@ -44,14 +52,18 @@ yarn dev
 ## Running
 
 ### backend
+
 Run the following commands:
+
 ```
 cd backend
 yarn dev
 ```
 
 ### frontend
+
 Run the following command:
+
 ```
 yarn start
 ```
@@ -63,6 +75,7 @@ When you are ready to contribute, you can create a pull request
 # Deployment
 
 To deploy this project, from the root directory, run the following command:
+
 ```
 vercel --prod
 ```
@@ -70,3 +83,4 @@ vercel --prod
 # Authors
 
 Kinsey Williams - kinseyaw@email.sc.edu / williamskinseya@gmail.com
+Risha Patel - rishap@email.sc.edu

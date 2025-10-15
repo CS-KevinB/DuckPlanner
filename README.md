@@ -58,7 +58,7 @@ yarn start
 
 # Contributing
 
-When you are ready to contribute, you can create a pull request.
+When you are ready to contribute, you can create a pull request
 
 # Deployment
 
@@ -69,4 +69,4 @@ vercel --prod
 
 # Authors
 
-Kinsey Williams - kinseyaw@email.sc.edu
+Kinsey Williams - kinseyaw@email.sc.edu / williamskinseya@gmail.com

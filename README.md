@@ -62,7 +62,7 @@ When you are ready to contribute, you can create a pull request.
 
 # Deployment
 
-To deploy this project, from the root directory, run:
+To deploy this project, from the root directory, run the following command:
 ```
 vercel --prod
 ```

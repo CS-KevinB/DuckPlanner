@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": { "distDir": "frontend/dist" }
+    },
+    {
+      "src": "backend/server.ts",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+  { "src": "/manifest.json", "dest": "frontend/dist/manifest.json" },
+  { "src": "/favicon.ico", "dest": "frontend/dist/favicon.ico" },
+  { "src": "/logo192.png", "dest": "frontend/dist/logo192.png" },
+  { "src": "/logo512.png", "dest": "frontend/dist/logo512.png" },
+  { "src": "/api/(.*)", "dest": "backend/server.ts" },
+    { "src": "/(.*)", "dest": "frontend/dist/$1" }
+  ]
+}

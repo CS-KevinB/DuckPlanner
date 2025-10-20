@@ -30,7 +30,7 @@ docker run --name postgres -e POSTGRES_PASSWORD=<password> -d -p 5432:5432 postg
 yarn
 ```
 
-### backend
+### Fackend
 
 - Copy .env.example and rename it to .env, adding your postgresql database url
   Run the following commands in the backend directory
@@ -41,7 +41,7 @@ yarn build
 yarn dev
 ```
 
-### frontend
+### Frontend
 
 run the following commang in the frontend directory
 
@@ -51,7 +51,7 @@ yarn dev
 
 ## Running
 
-### backend
+### Backend
 
 Run the following commands:
 
@@ -60,7 +60,7 @@ cd backend
 yarn dev
 ```
 
-### frontend
+### Frontend
 
 Run the following command:
 

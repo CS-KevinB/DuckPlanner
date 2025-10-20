@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as OtherRouteImport } from './routes/other'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as appUserIdTripsRouteImport } from './routes/(app)/$userId/trips'
+import { Route as appUserIdProfileRouteImport } from './routes/(app)/$userId/profile'
+import { Route as appUserIdPlannerRouteImport } from './routes/(app)/$userId/planner'
 
 const OtherRoute = OtherRouteImport.update({
   id: '/other',
@@ -22,31 +25,74 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const appUserIdTripsRoute = appUserIdTripsRouteImport.update({
+  id: '/(app)/$userId/trips',
+  path: '/$userId/trips',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const appUserIdProfileRoute = appUserIdProfileRouteImport.update({
+  id: '/(app)/$userId/profile',
+  path: '/$userId/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const appUserIdPlannerRoute = appUserIdPlannerRouteImport.update({
+  id: '/(app)/$userId/planner',
+  path: '/$userId/planner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/other': typeof OtherRoute
+  '/$userId/planner': typeof appUserIdPlannerRoute
+  '/$userId/profile': typeof appUserIdProfileRoute
+  '/$userId/trips': typeof appUserIdTripsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/other': typeof OtherRoute
+  '/$userId/planner': typeof appUserIdPlannerRoute
+  '/$userId/profile': typeof appUserIdProfileRoute
+  '/$userId/trips': typeof appUserIdTripsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/other': typeof OtherRoute
+  '/(app)/$userId/planner': typeof appUserIdPlannerRoute
+  '/(app)/$userId/profile': typeof appUserIdProfileRoute
+  '/(app)/$userId/trips': typeof appUserIdTripsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/other'
+  fullPaths:
+    | '/'
+    | '/other'
+    | '/$userId/planner'
+    | '/$userId/profile'
+    | '/$userId/trips'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/other'
-  id: '__root__' | '/' | '/other'
+  to:
+    | '/'
+    | '/other'
+    | '/$userId/planner'
+    | '/$userId/profile'
+    | '/$userId/trips'
+  id:
+    | '__root__'
+    | '/'
+    | '/other'
+    | '/(app)/$userId/planner'
+    | '/(app)/$userId/profile'
+    | '/(app)/$userId/trips'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   OtherRoute: typeof OtherRoute
+  appUserIdPlannerRoute: typeof appUserIdPlannerRoute
+  appUserIdProfileRoute: typeof appUserIdProfileRoute
+  appUserIdTripsRoute: typeof appUserIdTripsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +111,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/$userId/trips': {
+      id: '/(app)/$userId/trips'
+      path: '/$userId/trips'
+      fullPath: '/$userId/trips'
+      preLoaderRoute: typeof appUserIdTripsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(app)/$userId/profile': {
+      id: '/(app)/$userId/profile'
+      path: '/$userId/profile'
+      fullPath: '/$userId/profile'
+      preLoaderRoute: typeof appUserIdProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(app)/$userId/planner': {
+      id: '/(app)/$userId/planner'
+      path: '/$userId/planner'
+      fullPath: '/$userId/planner'
+      preLoaderRoute: typeof appUserIdPlannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   OtherRoute: OtherRoute,
+  appUserIdPlannerRoute: appUserIdPlannerRoute,
+  appUserIdProfileRoute: appUserIdProfileRoute,
+  appUserIdTripsRoute: appUserIdTripsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

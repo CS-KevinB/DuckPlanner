@@ -1,24 +1,16 @@
-import express, { Application } from "express";
-import Server from "./src/index";
+import express from "express";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./src/lib/auth"; // your auth.ts
 
-const app: Application = express();
-const server: Server = new Server(app);
-const PORT: number = process.env.PORT ? parseInt(process.env.PORT, 10) : 5000;
+const app = express();
+const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 5000;
 
-// If running on Vercel (serverless), export the app as the handler instead of
-// calling app.listen(). For local development we still listen on a port.
-if (process.env.VERCEL) {
-  module.exports = (req: any, res: any) => app(req, res);
-} else {
-  app
-    .listen(PORT, "localhost", function () {
-      console.log(`Server is running on port ${PORT}.`);
-    })
-    .on("error", (err: any) => {
-      if (err.code === "EADDRINUSE") {
-        console.log("Error: address already in use");
-      } else {
-        console.log(err);
-      }
-    });
-}
+// Better Auth catch-all route
+app.all("/api/auth/*", toNodeHandler(auth));
+
+// JSON middleware for other routes
+app.use(express.json());
+
+app.listen(port, () => {
+  console.log(`Server running on port ${port}`);
+});

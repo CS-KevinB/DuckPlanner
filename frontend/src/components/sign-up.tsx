@@ -63,13 +63,14 @@ export function SignUp() {
     defaultValues: {
       email: '',
       password: '',
-      name: '',
+      name: 'aaa',
     },
   })
   async function onSubmit(data: z.infer<typeof schema>) {
     console.log(data)
     mutate({ ...data })
   }
+  console.log(form.formState.errors)
   return (
     <Form {...form}>
       <form

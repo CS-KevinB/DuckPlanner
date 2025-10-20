@@ -25,7 +25,7 @@ export async function getUsers(req: Request, res: Response) {
 //         }
 
 //         const user = await prisma.user.create({
-//             data: { name: username },
+//             data: { name: username, email: "", password: "" },
 //         });
 
 //         res.json(user);

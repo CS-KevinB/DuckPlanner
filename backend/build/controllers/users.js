@@ -22,7 +22,7 @@ async function getUsers(req, res) {
 //             res.status(400).json({ error: 'Username is required' });
 //         }
 //         const user = await prisma.user.create({
-//             data: { name: username },
+//             data: { name: username, email: "", password: "" },
 //         });
 //         res.json(user);
 //     } catch (error) {

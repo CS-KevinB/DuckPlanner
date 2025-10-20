@@ -5,5 +5,5 @@ export const Route = createFileRoute('/other')({
 })
 
 function RouteComponent() {
-  return <div>Hello From Carson "/other"</div>
+  return <div>Hello From Carson merge conflict</div>
 }

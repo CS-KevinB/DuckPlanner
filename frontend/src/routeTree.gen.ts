@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as OtherRouteImport } from './routes/other'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as authIndexRouteImport } from './routes/(auth)/index'
 import { Route as appUserIdTripsRouteImport } from './routes/(app)/$userId/trips'
 import { Route as appUserIdProfileRouteImport } from './routes/(app)/$userId/profile'
 import { Route as appUserIdPlannerRouteImport } from './routes/(app)/$userId/planner'
@@ -20,8 +20,8 @@ const OtherRoute = OtherRouteImport.update({
   path: '/other',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
+const authIndexRoute = authIndexRouteImport.update({
+  id: '/(auth)/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -42,23 +42,23 @@ const appUserIdPlannerRoute = appUserIdPlannerRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/other': typeof OtherRoute
+  '/': typeof authIndexRoute
   '/$userId/planner': typeof appUserIdPlannerRoute
   '/$userId/profile': typeof appUserIdProfileRoute
   '/$userId/trips': typeof appUserIdTripsRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/other': typeof OtherRoute
+  '/': typeof authIndexRoute
   '/$userId/planner': typeof appUserIdPlannerRoute
   '/$userId/profile': typeof appUserIdProfileRoute
   '/$userId/trips': typeof appUserIdTripsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/other': typeof OtherRoute
+  '/(auth)/': typeof authIndexRoute
   '/(app)/$userId/planner': typeof appUserIdPlannerRoute
   '/(app)/$userId/profile': typeof appUserIdProfileRoute
   '/(app)/$userId/trips': typeof appUserIdTripsRoute
@@ -66,30 +66,30 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/other'
+    | '/'
     | '/$userId/planner'
     | '/$userId/profile'
     | '/$userId/trips'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/other'
+    | '/'
     | '/$userId/planner'
     | '/$userId/profile'
     | '/$userId/trips'
   id:
     | '__root__'
-    | '/'
     | '/other'
+    | '/(auth)/'
     | '/(app)/$userId/planner'
     | '/(app)/$userId/profile'
     | '/(app)/$userId/trips'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   OtherRoute: typeof OtherRoute
+  authIndexRoute: typeof authIndexRoute
   appUserIdPlannerRoute: typeof appUserIdPlannerRoute
   appUserIdProfileRoute: typeof appUserIdProfileRoute
   appUserIdTripsRoute: typeof appUserIdTripsRoute
@@ -104,11 +104,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OtherRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
+    '/(auth)/': {
+      id: '/(auth)/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof authIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(app)/$userId/trips': {
@@ -136,8 +136,8 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   OtherRoute: OtherRoute,
+  authIndexRoute: authIndexRoute,
   appUserIdPlannerRoute: appUserIdPlannerRoute,
   appUserIdProfileRoute: appUserIdProfileRoute,
   appUserIdTripsRoute: appUserIdTripsRoute,

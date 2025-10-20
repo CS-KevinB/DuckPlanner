@@ -5,5 +5,5 @@ export const Route = createFileRoute('/other')({
 })
 
 function RouteComponent() {
-  return <div>Hello From carson 2! <div>
+  return <div>Hello From carson 2 again! <div>
 }

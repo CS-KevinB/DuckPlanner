@@ -10,9 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as OtherRouteImport } from './routes/other'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as authIndexRouteImport } from './routes/(auth)/index'
 import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
+import { Route as appAuthenticatedRouteImport } from './routes/(app)/_authenticated'
 import { Route as appAuthenticatedTripsRouteImport } from './routes/(app)/_authenticated/trips'
 import { Route as appAuthenticatedProfileRouteImport } from './routes/(app)/_authenticated/profile'
 import { Route as appAuthenticatedPlannerRouteImport } from './routes/(app)/_authenticated/planner'
@@ -20,10 +20,6 @@ import { Route as appAuthenticatedPlannerRouteImport } from './routes/(app)/_aut
 const OtherRoute = OtherRouteImport.update({
   id: '/other',
   path: '/other',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authIndexRoute = authIndexRouteImport.update({
@@ -36,20 +32,24 @@ const authSignUpRoute = authSignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
-const appAuthenticatedTripsRoute = appAuthenticatedTripsRouteImport.update({
-  id: '/(app)/_authenticated/trips',
-  path: '/trips',
+const appAuthenticatedRoute = appAuthenticatedRouteImport.update({
+  id: '/(app)/_authenticated',
   getParentRoute: () => rootRouteImport,
+} as any)
+const appAuthenticatedTripsRoute = appAuthenticatedTripsRouteImport.update({
+  id: '/trips',
+  path: '/trips',
+  getParentRoute: () => appAuthenticatedRoute,
 } as any)
 const appAuthenticatedProfileRoute = appAuthenticatedProfileRouteImport.update({
-  id: '/(app)/_authenticated/profile',
+  id: '/profile',
   path: '/profile',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => appAuthenticatedRoute,
 } as any)
 const appAuthenticatedPlannerRoute = appAuthenticatedPlannerRouteImport.update({
-  id: '/(app)/_authenticated/planner',
+  id: '/planner',
   path: '/planner',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => appAuthenticatedRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -70,8 +70,8 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_authenticated': typeof AuthenticatedRoute
   '/other': typeof OtherRoute
+  '/(app)/_authenticated': typeof appAuthenticatedRouteWithChildren
   '/(auth)/sign-up': typeof authSignUpRoute
   '/(auth)/': typeof authIndexRoute
   '/(app)/_authenticated/planner': typeof appAuthenticatedPlannerRoute
@@ -85,8 +85,8 @@ export interface FileRouteTypes {
   to: '/other' | '/sign-up' | '/' | '/planner' | '/profile' | '/trips'
   id:
     | '__root__'
-    | '/_authenticated'
     | '/other'
+    | '/(app)/_authenticated'
     | '/(auth)/sign-up'
     | '/(auth)/'
     | '/(app)/_authenticated/planner'
@@ -95,13 +95,10 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthenticatedRoute: typeof AuthenticatedRoute
   OtherRoute: typeof OtherRoute
+  appAuthenticatedRoute: typeof appAuthenticatedRouteWithChildren
   authSignUpRoute: typeof authSignUpRoute
   authIndexRoute: typeof authIndexRoute
-  appAuthenticatedPlannerRoute: typeof appAuthenticatedPlannerRoute
-  appAuthenticatedProfileRoute: typeof appAuthenticatedProfileRoute
-  appAuthenticatedTripsRoute: typeof appAuthenticatedTripsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -111,13 +108,6 @@ declare module '@tanstack/react-router' {
       path: '/other'
       fullPath: '/other'
       preLoaderRoute: typeof OtherRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: ''
-      preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/': {
@@ -134,38 +124,57 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authSignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/_authenticated': {
+      id: '/(app)/_authenticated'
+      path: ''
+      fullPath: ''
+      preLoaderRoute: typeof appAuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(app)/_authenticated/trips': {
       id: '/(app)/_authenticated/trips'
       path: '/trips'
       fullPath: '/trips'
       preLoaderRoute: typeof appAuthenticatedTripsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof appAuthenticatedRoute
     }
     '/(app)/_authenticated/profile': {
       id: '/(app)/_authenticated/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof appAuthenticatedProfileRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof appAuthenticatedRoute
     }
     '/(app)/_authenticated/planner': {
       id: '/(app)/_authenticated/planner'
       path: '/planner'
       fullPath: '/planner'
       preLoaderRoute: typeof appAuthenticatedPlannerRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof appAuthenticatedRoute
     }
   }
 }
 
-const rootRouteChildren: RootRouteChildren = {
-  AuthenticatedRoute: AuthenticatedRoute,
-  OtherRoute: OtherRoute,
-  authSignUpRoute: authSignUpRoute,
-  authIndexRoute: authIndexRoute,
+interface appAuthenticatedRouteChildren {
+  appAuthenticatedPlannerRoute: typeof appAuthenticatedPlannerRoute
+  appAuthenticatedProfileRoute: typeof appAuthenticatedProfileRoute
+  appAuthenticatedTripsRoute: typeof appAuthenticatedTripsRoute
+}
+
+const appAuthenticatedRouteChildren: appAuthenticatedRouteChildren = {
   appAuthenticatedPlannerRoute: appAuthenticatedPlannerRoute,
   appAuthenticatedProfileRoute: appAuthenticatedProfileRoute,
   appAuthenticatedTripsRoute: appAuthenticatedTripsRoute,
+}
+
+const appAuthenticatedRouteWithChildren =
+  appAuthenticatedRoute._addFileChildren(appAuthenticatedRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  OtherRoute: OtherRoute,
+  appAuthenticatedRoute: appAuthenticatedRouteWithChildren,
+  authSignUpRoute: authSignUpRoute,
+  authIndexRoute: authIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

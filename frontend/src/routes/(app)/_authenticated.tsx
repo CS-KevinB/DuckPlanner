@@ -2,7 +2,7 @@ import { AppSidebar } from '@/components/sidebar/sidebar'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/_authenticated')({
+export const Route = createFileRoute('/(app)/_authenticated')({
   component: RouteComponent,
   beforeLoad: ({ context, location }) => {
     if (!context.auth.session) {

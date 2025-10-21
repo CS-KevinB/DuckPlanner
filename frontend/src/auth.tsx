@@ -1,12 +1,6 @@
-import {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from 'react'
+import { createContext, ReactNode, useContext } from 'react'
 import { useSession } from './lib/auth-client'
-import { AuthContextProps, Session, User } from './lib/types'
+import { AuthContextProps } from './lib/types'
 
 const AuthContext = createContext<AuthContextProps | null>(null)
 

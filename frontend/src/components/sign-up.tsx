@@ -82,16 +82,14 @@ export function SignUp() {
           control={form.control}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
-              <FormDescription>
-                Input your desired username below.
-              </FormDescription>
+              <FormLabel>Email</FormLabel>
+              <FormDescription>Input your email below.</FormDescription>
               <FormControl>
                 <Input
                   type="text"
                   {...field}
                   className="text-black"
-                  placeholder="Your username..."
+                  placeholder="Your email..."
                 />
               </FormControl>
               <FormMessage />
@@ -103,16 +101,16 @@ export function SignUp() {
           control={form.control}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
+              <FormLabel>Password</FormLabel>
               <FormDescription>
-                Input your desired username below.
+                Input your desired password below.
               </FormDescription>
               <FormControl>
                 <Input
                   type="password"
                   {...field}
                   className="text-black"
-                  placeholder="Your email..."
+                  placeholder="Your password..."
                 />
               </FormControl>
               <FormMessage />

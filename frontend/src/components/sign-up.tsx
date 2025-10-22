@@ -122,7 +122,7 @@ export function SignUp() {
           onClick={() => console.log('HELLOOOOO')}
           className="cursor-pointer"
         >
-          SubmitMe
+          Submit
         </Button>
       </form>
     </Form>

@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 
 export const auth = betterAuth({
   emailAndPassword: { enabled: true },
-  trustedOrigins: ["http://localhost:3000"],
+  trustedOrigins: ["http://localhost:3000", "http://localhost:3000/trips"],
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),

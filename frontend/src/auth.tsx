@@ -6,13 +6,11 @@ const AuthContext = createContext<AuthContextProps | null>(null)
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { data, isPending } = useSession()
-
   return (
     <AuthContext.Provider
       value={{
         isLoading: isPending,
         session: data?.session ?? null,
-        user: data?.user ?? null,
       }}
     >
       {children}

@@ -23,6 +23,7 @@ import {
   CardTitle,
 } from './ui/card'
 import { MapPin, User } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 
 const schema = z.object({
   email: z.string().email(),
@@ -37,12 +38,12 @@ async function addUser(data: z.infer<typeof schema>) {
       email,
       password,
       name,
-      callbackURL: '/sign-up',
+      callbackURL: '/',
     },
     {
       onRequest: (ctx) => {},
       onSuccess: (ctx) => {
-        '/sign-up'
+        '/'
       },
       onError: (ctx) => {
         alert(ctx.error.message)
@@ -208,9 +209,17 @@ export function SignUp() {
                 <span className="text-muted-foreground">
                   Already have an account?{' '}
                 </span>
-                <Button variant="ghost" className="px-0" type="button">
-                  Sign in
-                </Button>
+                <Link to="/">
+                  <Button
+                    variant="ghost"
+                    className="px-0 cursor-pointer group"
+                    type="button"
+                  >
+                    <span className="group-hover:underline underline-offset-2">
+                      Sign in
+                    </span>
+                  </Button>
+                </Link>
               </div>
             </CardContent>
           </Card>

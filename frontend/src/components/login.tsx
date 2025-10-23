@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from './ui/card'
 import { Calendar, MapPin, User } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
@@ -38,7 +39,7 @@ export function Login() {
     await authClient.signIn.email({
       email,
       password,
-      callbackURL: '/(app)/trips',
+      callbackURL: 'http://localhost:3000/trips',
       /**
        * remember the user session after the browser is closed.
        * @default true
@@ -163,9 +164,17 @@ export function Login() {
                 <span className="text-muted-foreground">
                   Don't have an account?{' '}
                 </span>
-                <Button variant="ghost" className="px-0" type="button">
-                  Sign up
-                </Button>
+                <Link to="/sign-up">
+                  <Button
+                    variant="ghost"
+                    className="px-0 cursor-pointer group"
+                    type="button"
+                  >
+                    <span className="group-hover:underline underline-offset-2">
+                      Sign up
+                    </span>
+                  </Button>
+                </Link>
               </div>
             </CardContent>
           </Card>

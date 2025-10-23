@@ -5,7 +5,8 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 export const Route = createFileRoute('/(app)/_authenticated')({
   component: RouteComponent,
   beforeLoad: ({ context, location }) => {
-    if (!context.auth.session) {
+    console.log(context.auth)
+    if (!context.auth.session && !context.auth.isLoading) {
       throw redirect({
         to: '/',
         search: {

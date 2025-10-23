@@ -1,6 +1,5 @@
 export type AuthContextProps = {
   session: Session | null
-  user: User | null
   isLoading: boolean
 }
 

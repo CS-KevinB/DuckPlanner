@@ -30,30 +30,28 @@ const schema = z.object({
   name: z.string().min(1),
 })
 
-export function SignUp() {
-  async function addUser(data: z.infer<typeof schema>) {
-    ;async (data: z.infer<typeof schema>) => {
-      const { email, password, name } = data
-      await authClient.signUp.email(
-        {
-          email,
-          password,
-          name,
-          callbackURL: '/(app)/$userId/trips',
-        },
-        {
-          onRequest: (ctx) => {},
-          onSuccess: (ctx) => {
-            '/(app)/$userId/trips'
-          },
-          onError: (ctx) => {
-            alert(ctx.error.message)
-          },
-        },
-      )
-    }
-  }
+async function addUser(data: z.infer<typeof schema>) {
+  const { email, password, name } = data
+  await authClient.signUp.email(
+    {
+      email,
+      password,
+      name,
+      callbackURL: '/sign-up',
+    },
+    {
+      onRequest: (ctx) => {},
+      onSuccess: (ctx) => {
+        '/sign-up'
+      },
+      onError: (ctx) => {
+        alert(ctx.error.message)
+      },
+    },
+  )
+}
 
+export function SignUp() {
   const { mutate } = useMutation({
     mutationFn: addUser,
     onSuccess: () => {
@@ -75,7 +73,7 @@ export function SignUp() {
   })
 
   async function onSubmit(data: z.infer<typeof schema>) {
-    mutate({ ...data })
+    mutate(data)
   }
 
   return (

@@ -35,19 +35,19 @@ export async function getUsers(req: Request, res: Response) {
 //     }
 // }
 
-export async function deleteUser(req: Request, res: Response) {
-  try {
-    const userId = req.params.userId;
-    if (!userId) {
-      console.error("deleteUser: missing userId in request params", req.params);
-      res.status(400).json({ error: "User ID is required" });
-    }
-    const user = await prisma.user.delete({
-      where: { id: parseInt(userId) },
-    });
-    res.json(user);
-  } catch (error) {
-    console.error("deleteUser error:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-}
+// export async function deleteUser(req: Request, res: Response) {
+//   try {
+//     const userId = req.params.userId;
+//     if (!userId) {
+//       console.error("deleteUser: missing userId in request params", req.params);
+//       res.status(400).json({ error: "User ID is required" });
+//     }
+//     const user = await prisma.user.delete({
+//       where: { id: parseInt(userId) },
+//     });
+//     res.json(user);
+//   } catch (error) {
+//     console.error("deleteUser error:", error);
+//     res.status(500).json({ error: "Internal server error" });
+//   }
+// }

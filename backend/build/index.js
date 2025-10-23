@@ -43,6 +43,7 @@ class Server {
       ),
     );
     app.use((0, cors_1.default)(corsOptions));
+    app.all("/api/auth/{*any}", (0, node_1.toNodeHandler)(auth_1.auth));
     app.use(express_1.default.json());
     app.use(express_1.default.urlencoded({ extended: true }));
     app.use((req, res, next) => {
@@ -52,8 +53,6 @@ class Server {
       );
       next();
     });
-    // Better Auth catch-all route
-    app.all("/api/auth/*", (0, node_1.toNodeHandler)(auth_1.auth));
   }
 }
 exports.default = Server;

@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getUsers = getUsers;
-exports.deleteUser = deleteUser;
 const client_1 = require("@prisma/client");
 const prisma = new client_1.PrismaClient();
 async function getUsers(req, res) {
@@ -30,19 +29,19 @@ async function getUsers(req, res) {
 //         res.status(500).json({ error: 'Internal server error' });
 //     }
 // }
-async function deleteUser(req, res) {
-  try {
-    const userId = req.params.userId;
-    if (!userId) {
-      console.error("deleteUser: missing userId in request params", req.params);
-      res.status(400).json({ error: "User ID is required" });
-    }
-    const user = await prisma.user.delete({
-      where: { id: parseInt(userId) },
-    });
-    res.json(user);
-  } catch (error) {
-    console.error("deleteUser error:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-}
+// export async function deleteUser(req: Request, res: Response) {
+//   try {
+//     const userId = req.params.userId;
+//     if (!userId) {
+//       console.error("deleteUser: missing userId in request params", req.params);
+//       res.status(400).json({ error: "User ID is required" });
+//     }
+//     const user = await prisma.user.delete({
+//       where: { id: parseInt(userId) },
+//     });
+//     res.json(user);
+//   } catch (error) {
+//     console.error("deleteUser error:", error);
+//     res.status(500).json({ error: "Internal server error" });
+//   }
+// }

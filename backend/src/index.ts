@@ -32,6 +32,7 @@ export default class Server {
     );
     app.use(express.static(path.join(__dirname, "../../frontend/dist")));
     app.use(cors(corsOptions));
+    app.all("/api/auth/{*any}", toNodeHandler(auth));
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     app.use((req, res, next) => {
@@ -41,7 +42,5 @@ export default class Server {
       );
       next();
     });
-    // Better Auth catch-all route
-    app.all("/api/auth/*", toNodeHandler(auth));
   }
 }

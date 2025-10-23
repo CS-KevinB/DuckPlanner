@@ -10,7 +10,7 @@ class UserRouter {
   intializeRoutes() {
     this.router.get("/", users_1.getUsers);
     //this.router.post("/", createUser);
-    this.router.delete("/:userId", users_1.deleteUser);
+    // this.router.delete("/:userId", deleteUser);
   }
 }
 exports.default = new UserRouter().router;

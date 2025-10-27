@@ -22,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from './ui/card'
-import { MapPin, User } from 'lucide-react'
+import { Calendar, MapPin, User } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 
 const schema = z.object({
@@ -98,6 +98,12 @@ export function SignUp() {
               unforgettable memories.
             </p>
             <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <span>Unified trip planning interface</span>
+              </div>
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
                   <MapPin className="w-4 h-4" />

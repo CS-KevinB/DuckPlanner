@@ -21,12 +21,15 @@ import {
   CardTitle,
 } from './ui/card'
 import { Calendar, MapPin, User } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
 })
+
 export function Login() {
+  const navigate = useNavigate()
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -39,12 +42,16 @@ export function Login() {
     await authClient.signIn.email({
       email,
       password,
-      callbackURL: 'http://localhost:3000/trips',
       /**
        * remember the user session after the browser is closed.
        * @default true
        */
       rememberMe: false,
+      fetchOptions: {
+        onSuccess: () => {
+          navigate({ to: '/trips' })
+        },
+      },
     })
   }
   return (

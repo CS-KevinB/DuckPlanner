@@ -23,7 +23,7 @@ import {
   CardTitle,
 } from './ui/card'
 import { MapPin, User } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 
 const schema = z.object({
   email: z.string().email(),
@@ -31,28 +31,26 @@ const schema = z.object({
   name: z.string().min(1),
 })
 
-async function addUser(data: z.infer<typeof schema>) {
-  const { email, password, name } = data
-  await authClient.signUp.email(
-    {
-      email,
-      password,
-      name,
-      callbackURL: '/',
-    },
-    {
-      onRequest: (ctx) => {},
-      onSuccess: (ctx) => {
-        '/'
-      },
-      onError: (ctx) => {
-        alert(ctx.error.message)
-      },
-    },
-  )
-}
-
 export function SignUp() {
+  const navigate = useNavigate()
+  async function addUser(data: z.infer<typeof schema>) {
+    const { email, password, name } = data
+    await authClient.signUp.email(
+      {
+        email,
+        password,
+        name,
+      },
+      {
+        onSuccess: () => {
+          navigate({ to: '/' })
+        },
+        onError: (ctx) => {
+          alert(ctx.error.message)
+        },
+      },
+    )
+  }
   const { mutate } = useMutation({
     mutationFn: addUser,
     onSuccess: () => {

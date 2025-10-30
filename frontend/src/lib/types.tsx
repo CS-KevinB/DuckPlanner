@@ -13,6 +13,13 @@ export type User = {
   image?: string | null | undefined
 }
 
+export type UserPatch = {
+  name: string | null
+  email: string | null
+  image?: string | null | undefined
+  password?: string | null | undefined
+}
+
 export type Session = {
   id: string
   createdAt: Date
@@ -20,6 +27,14 @@ export type Session = {
   userId: string
   expiresAt: Date
   token: string
-  ipAddress?: string | null | undefined
-  userAgent?: string | null | undefined
+  ipAddress?: string | null
+  userAgent?: string | null
+}
+
+export type Preferences = {
+  transportation?: string
+  budget?: string
+  foods?: string[] | undefined
+  activities?: string[] | undefined
+  rooms?: string[] | undefined
 }

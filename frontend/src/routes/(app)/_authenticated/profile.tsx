@@ -1,15 +1,23 @@
-import { DeleteUser } from '@/components/profile/delete-user'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { ProfileForm } from '@/components/profile/form'
+import { useSession } from '@/lib/auth-client'
+import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/(app)/_authenticated/profile')({
   component: RouteComponent,
 })
 
 function RouteComponent() {
+  const { data } = useSession()
+  const user = data?.user
+
+  if (!user) {
+    return null
+  }
+
   return (
-    <div>
-      <span>Hello "/(app)/$userId/profile"!</span>
-      <DeleteUser />
+    <div className=" w-full mx-20 py-8">
+      <ProfileForm user={user} />
+      {/* <DeleteUser /> */}
     </div>
   )
 }

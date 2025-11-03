@@ -9,13 +9,7 @@ import {
 } from '../../ui/form'
 import { Input } from '../../ui/input'
 
-export function EditPassword({
-  edit,
-  setNewPassword,
-}: {
-  edit: boolean
-  setNewPassword: (password: string) => void
-}) {
+export function EditPassword({ edit }: { edit: boolean }) {
   const { control } = useFormContext()
   return (
     <Card className="flex flex-col justify-center">
@@ -26,26 +20,37 @@ export function EditPassword({
             <p>Update your password (minimum 8 characters).</p>
           </div>
           <div>
-            <FormLabel className="pb-2">New Password</FormLabel>
-            <Input
-              onChange={(e) => setNewPassword(e.target.value)}
-              disabled={!edit}
-              className="bg-muted"
-              placeholder="Enter new password"
+            <FormField
+              control={control}
+              name="user.currentPassword"
+              render={({ field }) => (
+                <FormItem className="w-auto">
+                  <FormLabel>Current Password</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      disabled={!edit}
+                      className="w-auto bg-muted"
+                      placeholder="Enter current password"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
           </div>
           <FormField
             control={control}
-            name="user.password"
+            name="user.newPassword"
             render={({ field }) => (
               <FormItem className="w-auto">
-                <FormLabel>Confirm Password</FormLabel>
+                <FormLabel>New Password</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
                     disabled={!edit}
                     className="w-auto bg-muted"
-                    placeholder="Confirm your password"
+                    placeholder="Enter desired password"
                   />
                 </FormControl>
                 <FormMessage />

@@ -1,4 +1,4 @@
-import { Preferences, User, UserPatch } from '@/lib/types'
+import { Preferences, User } from '@/lib/types'
 import { useState } from 'react'
 import { ProfileHeader } from './header'
 import { AccountInformation } from './account/account-information'
@@ -8,33 +8,128 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { EditPassword } from './account/edit-password'
 import { TravelPreferences } from './preferences/travel-preferences'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { UserPreferences } from '@/lib/types'
+import { authClient } from '@/lib/auth-client'
+
+async function updatePreferences({
+  userId,
+  preferences,
+}: {
+  userId: string
+  preferences: Preferences
+}) {
+  const response = await fetch(`/api/user-preferences/${userId}`, {
+    body: JSON.stringify({ preferences }),
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+}
+
+async function updatePassword({
+  currentPass,
+  newPass,
+}: {
+  currentPass: string
+  newPass: string
+}) {
+  await authClient.changePassword({
+    currentPassword: currentPass,
+    newPassword: newPass,
+    revokeOtherSessions: true,
+    fetchOptions: {
+      onSuccess: () => {
+        toast.success('Password updated successfully')
+      },
+    },
+  })
+}
+
+async function updateUserName({ name }: { name: string }) {
+  await authClient.updateUser({
+    name: name,
+  })
+}
 
 export function ProfileForm({ user }: { user: User }) {
+  const queryClient = useQueryClient()
+  const userId = user.id
+  const [prefs, setPrefs] = useState<UserPreferences[]>([
+    {
+      userId: userId,
+      user: user,
+      type: '',
+      value: '',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ])
+  const { data: preferences } = useQuery({
+    queryKey: ['user-preferences', userId],
+    queryFn: async () => {
+      const response = await fetch(`/api/user-preferences/${userId}`)
+      if (!response.ok) {
+        throw new Error('Failed to fetch user preferences')
+      }
+      setPrefs(await response.json())
+      return response.json()
+    },
+  })
+  const { mutate: changeName } = useMutation({
+    mutationFn: updateUserName,
+    onSuccess: () => {
+      toast.success('Name updated successfully')
+    },
+    onError: (error) => {
+      toast.error('Failed to update name')
+      console.error(error)
+    },
+  })
+  const { mutate: updatePrefs } = useMutation({
+    mutationFn: updatePreferences,
+    onSuccess: () => {
+      toast.success('Preferences updated successfully')
+      queryClient.invalidateQueries({ queryKey: ['user-preferences', userId] })
+    },
+    onError: (error) => {
+      toast.error('Failed to update preferences')
+      console.error(error)
+    },
+  })
+  const { mutate: changePassword } = useMutation({
+    mutationFn: updatePassword,
+    onSuccess: () => {
+      toast.success('Password updated successfully')
+    },
+    onError: (error) => {
+      toast.error('Failed to update password')
+      console.error(error)
+    },
+  })
+  const transportation = prefs.find(
+    (pref) => pref.type === 'transportation',
+  )?.value
+  const budget = prefs.find((pref) => pref.type === 'budget')?.value
+  const foods = prefs
+    .filter((pref) => pref.type === 'food')
+    .map((pref) => pref.value)
+  const activities = prefs
+    .filter((pref) => pref.type === 'activity')
+    .map((pref) => pref.value)
+  const rooms = prefs
+    .filter((pref) => pref.type === 'room')
+    .map((pref) => pref.value)
   const [edit, setEdit] = useState<boolean>(false)
-  const [newPassword, setNewPassword] = useState<string>('')
   const schema = z.object({
     user: z.object({
       name: z.string(),
       email: z.string().email(),
       image: z.string().optional(),
-      password: z
-        .string()
-        .min(8)
-        .optional()
-        .refine(
-          (val) => {
-            if (!val) {
-              return true
-            }
-            if (val === newPassword) {
-              return true
-            }
-            return false
-          },
-          {
-            message: `Password does not match ${newPassword}`,
-          },
-        ),
+      currentPassword: z.string().optional(),
+      newPassword: z.string().optional(),
     }),
     preferences: z.object({
       transportation: z.string().optional(),
@@ -47,28 +142,50 @@ export function ProfileForm({ user }: { user: User }) {
 
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: {
+    values: {
       user: {
         name: user.name,
         email: user.email,
         image: user.image || '',
       },
-      preferences: {},
+      preferences: {
+        transportation: transportation,
+        budget: budget,
+        foods: foods,
+        activities: activities,
+        rooms: rooms,
+      },
     },
   })
 
-  console.log(form.formState.errors)
   async function onSubmit(data: z.infer<typeof schema>) {
-    const { user, preferences } = data
-    console.log(user, preferences)
+    const dirtyFields = form.formState.dirtyFields
     setEdit(false)
-    await updateUser(user)
-    await updatePreferences(preferences)
+    if (dirtyFields.user?.name && data.user.name) {
+      changeName({ name: data.user.name })
+    }
+    if (
+      dirtyFields.user?.newPassword &&
+      data.user.currentPassword &&
+      data.user.newPassword
+    ) {
+      changePassword({
+        currentPass: data.user.currentPassword,
+        newPass: data.user.newPassword,
+      })
+    }
+    if (
+      dirtyFields.preferences &&
+      (data.preferences.activities ||
+        data.preferences.budget ||
+        data.preferences.foods ||
+        data.preferences.rooms ||
+        data.preferences.transportation)
+    ) {
+      updatePrefs({ userId: userId, preferences: data.preferences })
+    }
+    form.reset()
   }
-
-  async function updateUser(user: UserPatch) {}
-
-  async function updatePreferences(preferences: Preferences) {}
 
   return (
     <div className="flex flex-col w-full gap-6 mx-auto">
@@ -79,7 +196,7 @@ export function ProfileForm({ user }: { user: User }) {
         >
           <ProfileHeader edit={edit} setEdit={setEdit} />
           <AccountInformation user={user} edit={edit} />
-          <EditPassword edit={edit} setNewPassword={setNewPassword} />
+          <EditPassword edit={edit} />
           <TravelPreferences edit={edit} />
           {/* <DeleteUser /> */}
         </form>

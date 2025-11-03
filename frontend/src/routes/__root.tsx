@@ -3,6 +3,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
 import { AuthContextProps } from '@/lib/types'
+import { Toaster } from 'sonner'
 
 interface MyRouterContext {
   auth: AuthContextProps
@@ -16,6 +17,7 @@ function RootComponent() {
   return (
     <>
       <Outlet />
+      <Toaster />
       <TanStackDevtools
         config={{
           position: 'bottom-left',

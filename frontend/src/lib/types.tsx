@@ -38,3 +38,12 @@ export type Preferences = {
   activities?: string[] | undefined
   rooms?: string[] | undefined
 }
+
+export type UserPreferences = {
+  userId: string
+  user: User
+  type: string
+  value: string
+  createdAt: Date
+  updatedAt: Date
+}

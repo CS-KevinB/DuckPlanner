@@ -70,7 +70,7 @@ export function AccountInformation({
                 <FormControl>
                   <Input
                     {...field}
-                    disabled={!edit}
+                    disabled
                     className="w-auto bg-muted"
                     placeholder="you@example.com"
                   />

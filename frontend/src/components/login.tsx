@@ -22,6 +22,7 @@ import {
 } from './ui/card'
 import { Calendar, MapPin, User } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { toast } from 'sonner'
 
 const schema = z.object({
   email: z.string().email(),
@@ -46,10 +47,14 @@ export function Login() {
        * remember the user session after the browser is closed.
        * @default true
        */
+      callbackURL: `${window.location.origin}/trips`,
       rememberMe: false,
       fetchOptions: {
         onSuccess: () => {
           navigate({ to: '/trips' })
+        },
+        onError: (ctx) => {
+          toast.error(`Failed to sign in: ${ctx.error.message}`)
         },
       },
     })

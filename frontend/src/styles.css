@@ -68,8 +68,8 @@ code {
   --accent-foreground: oklch(0.26 0.045 238);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.9 0 0 / 0.15);
-  --input: oklch(0.9 0 0 / 0.05);
+  --border: oklch(0.9295 0.0022 197.12);
+  --input: oklch(0.9295 0.0022 197.12);
   --ring: oklch(0.4 0 0 / 0.3);
   --sidebar: oklch(0.28 0.045 238);
   --sidebar-foreground: oklch(0.99 0 0);

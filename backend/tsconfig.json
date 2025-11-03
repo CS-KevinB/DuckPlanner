@@ -9,6 +9,7 @@
     "skipLibCheck": true,
     "rootDir": "src",
     "outDir": "build",
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "react"
   }
 }

@@ -1,29 +1,3 @@
-// import { createFileRoute, redirect } from '@tanstack/react-router'
-// import { useSession } from '@/lib/auth-client'
-
-// export const Route = createFileRoute('/(app)/_authenticated/planner')({
-//   component: RouteComponent,
-// })
-
-// function RouteComponent() {
-
-//   const { data } = useSession()
-//   const user = data?.user
-
-//   if (!user) {
-//     return null
-//   }
-
-//   return (
-//   <div className="text-3xl font-bold text-center mt-2">
-//     {user.name}'s Planner
-
-//   </div>
-
-// );
-
-// }
-
 import React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'

@@ -1,5 +1,5 @@
-import { Router } from 'express';
-import { getUsers, createUser, deleteUser } from '../controllers/users';
+import { Router } from "express";
+import { getUsers } from "../controllers/users";
 
 class UserRouter {
   router = Router();
@@ -10,12 +10,9 @@ class UserRouter {
 
   intializeRoutes() {
     this.router.get("/", getUsers);
-    this.router.post("/", createUser);
-    this.router.delete("/:userId", deleteUser);
+    //this.router.post("/", createUser);
+    // this.router.delete("/:userId", deleteUser);
   }
-
-  
 }
-
 
 export default new UserRouter().router;

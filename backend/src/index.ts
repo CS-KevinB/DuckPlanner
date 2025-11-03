@@ -3,6 +3,8 @@ import cors, { CorsOptions } from "cors";
 import Routes from "./routes";
 import helmet from "helmet";
 import path from "path";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./lib/auth";
 
 export default class Server {
   constructor(app: Application) {
@@ -26,16 +28,17 @@ export default class Server {
             imgSrc: ["'self'", "data:", "https://images.example.com"],
           },
         },
-      })
+      }),
     );
-    app.use(express.static(path.join(__dirname, "../../frontend/dist")));  
+    app.use(express.static(path.join(__dirname, "../../frontend/dist")));
     app.use(cors(corsOptions));
+    app.all("/api/auth/{*any}", toNodeHandler(auth));
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     app.use((req, res, next) => {
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'none'; connect-src 'self';"
+        "default-src 'none'; connect-src 'self';",
       );
       next();
     });

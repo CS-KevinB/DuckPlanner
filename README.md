@@ -33,6 +33,9 @@ yarn
 ### Fackend
 
 - Copy .env.example and rename it to .env, adding your postgresql database url
+- Add both the following in your .env file:
+- BETTER_AUTH_SECRET= (Go to better auth and generate a secret)
+  BETTER_AUTH_URL=http://localhost:5000
   Run the following commands in the backend directory
 
 ```
@@ -85,3 +88,5 @@ vercel --prod
 Kinsey Williams - kinseyaw@email.sc.edu / williamskinseya@gmail.com
 Risha Patel - rishap@email.sc.edu
 Kevin Buie - buiek@email.sc.edu / 2kevinbe@gmail.com
+Carson Sessoms - sessomsc@email.sc.edu
+Christian Ruff- cr67@email.sc.edu

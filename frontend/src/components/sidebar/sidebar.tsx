@@ -1,11 +1,13 @@
-import {  Sidebar,
+import {
+  Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar, } from '../ui/sidebar'
+  useSidebar,
+} from '../ui/sidebar'
 import { LogOut } from '../sidebar/log-out'
 import { Planner } from '../sidebar/planner'
 import { Profile } from '../sidebar/profile'
@@ -22,22 +24,20 @@ interface AppSidebarProps {
 const items: AppSidebarProps[] = [
   {
     route: '/trips/$userId',
-    child: <Trips userId={userId} />,
+    child: <Trips />,
   },
   {
     route: '/planner/userId',
-    child: <Planner userId={userId} />,
+    child: <Planner />,
   },
   {
     route: '/$userId',
-    child: <Profile userId={userId} />,
+    child: <Profile />,
   },
 ]
 
 export function AppSidebar() {
-  const {
-    toggleSidebar,
-  } = useSidebar()
+  const { toggleSidebar } = useSidebar()
   return (
     <Sidebar side="left">
       <SidebarHeader>
@@ -50,7 +50,11 @@ export function AppSidebar() {
         {/* Mobile */}
         <SidebarMenu className="md:hidden block">
           {items.map(({ child, route }) => (
-            <SidebarMenuItem key={route} className="mx-2" onClick={toggleSidebar}>
+            <SidebarMenuItem
+              key={route}
+              className="mx-2"
+              onClick={toggleSidebar}
+            >
               <SidebarMenuButton className="text-primary-foreground transition-all duration-200">
                 {child}
               </SidebarMenuButton>

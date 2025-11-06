@@ -22,6 +22,7 @@ export async function getUserPreferences(req: Request, res: Response) {
     const userPreferences = await prisma.userPreferences.findMany({
       where: { userId: userId },
     });
+    console.log("userPreferences", userPreferences);
     res.json(userPreferences);
   } catch (error) {
     console.error("getUserPreferences error:", error);
@@ -42,22 +43,26 @@ export async function updateUserPreferences(req: Request, res: Response) {
     // For simplicity, delete existing preferences and recreate. This replaces the PATCH and DELETE endpoints.
     await prisma.userPreferences.deleteMany({ where: { userId: userId } });
     const userPrefs: UserPreferences[] = [];
-    const transportPref = await prisma.userPreferences.create({
-      data: {
-        userId: userId,
-        type: "transportation",
-        value: req.body.preferences.transportation,
-      },
-    });
-    userPrefs.push(transportPref);
-    const budgetPref = await prisma.userPreferences.create({
-      data: {
-        userId: userId,
-        type: "budget",
-        value: req.body.preferences.budget,
-      },
-    });
-    userPrefs.push(budgetPref);
+    if (req.body.preferences.transportation) {
+      const transportPref = await prisma.userPreferences.create({
+        data: {
+          userId: userId,
+          type: "transportation",
+          value: req.body.preferences.transportation,
+        },
+      });
+      userPrefs.push(transportPref);
+    }
+    if (req.body.preferences.budget) {
+      const budgetPref = await prisma.userPreferences.create({
+        data: {
+          userId: userId,
+          type: "budget",
+          value: req.body.preferences.budget,
+        },
+      });
+      userPrefs.push(budgetPref);
+    }
     for (const food of req.body.preferences.foods) {
       const foodPref = await prisma.userPreferences.create({
         data: {

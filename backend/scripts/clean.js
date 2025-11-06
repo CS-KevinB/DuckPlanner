@@ -1,5 +1,9 @@
-const fs = require('fs');
-const path = require('path');
+import * as fs from "fs";
+import * as path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 function rmrf(target) {
   if (!fs.existsSync(target)) return;
@@ -13,7 +17,7 @@ function deleteJsFiles(dir) {
     const stat = fs.statSync(full);
     if (stat.isDirectory()) {
       deleteJsFiles(full);
-    } else if (stat.isFile() && full.endsWith('.js')) {
+    } else if (stat.isFile() && full.endsWith(".js")) {
       try {
         fs.unlinkSync(full);
       } catch (e) {
@@ -23,9 +27,9 @@ function deleteJsFiles(dir) {
   }
 }
 
-const root = path.join(__dirname, '..');
-rmrf(path.join(root, 'build'));
-deleteJsFiles(path.join(root, 'src'));
+const root = path.join(__dirname, "..");
+rmrf(path.join(root, "build"));
+deleteJsFiles(path.join(root, "src"));
 
 // exit cleanly
 process.exit(0);

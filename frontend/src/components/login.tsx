@@ -105,20 +105,18 @@ export function Login() {
         </div>
       </div>
 
-      {/* Right Side - Sign Up Form */}
+      {/* Right Side - Sign in Form */}
       <div className="flex-1 flex items-center justify-center bg-background h-screen">
         <div className="w-full max-w-md p-8">
-          <div className="mb-8 text-center lg:text-center">
-            <h2 className="text-3xl mb-2">Login</h2>
-            <p className="text-muted-foreground">Login to access your trips</p>
+          <div className="mb-8 text-center block lg:hidden">
+            <h2 className="text-2xl mb-2 text-black font-semibold">
+              Welcome to Duck Planner!
+            </h2>
           </div>
 
           <Card>
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl text-center">Login</CardTitle>
-              <CardDescription className="text-center">
-                Enter your credentials to login
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Form {...form}>
@@ -150,7 +148,6 @@ export function Login() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Password</FormLabel>
-                        <FormDescription>Enter your password</FormDescription>
                         <FormControl>
                           <Input
                             {...field}
@@ -167,7 +164,7 @@ export function Login() {
                     type="submit"
                     className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    Login
+                    Log in
                   </Button>
                 </form>
               </Form>

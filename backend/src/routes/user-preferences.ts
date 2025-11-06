@@ -2,7 +2,7 @@ import { Router } from "express";
 import {
   getUserPreferences,
   updateUserPreferences,
-} from "../controllers/user-preferences";
+} from "../controllers/user-preferences.js";
 
 class UserPreferenceRouter {
   router = Router();

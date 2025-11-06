@@ -124,8 +124,10 @@ export function SignUp() {
       {/* Right Side - Sign Up Form */}
       <div className="flex-1 flex items-center justify-center bg-background h-screen">
         <div className="w-full max-w-md p-8">
-          <div className="mb-8 text-center lg:text-left">
-            <h2 className="text-3xl mb-2">Create your account</h2>
+          <div className="mb-8 text-center flex flex-col items-center lg:hidden lg:text-left">
+            <h2 className="text-2xl mb-2 font-semibold text-black">
+              Create your account
+            </h2>
             <p className="text-muted-foreground">
               Sign up to start planning trips your way.
             </p>
@@ -134,9 +136,6 @@ export function SignUp() {
           <Card>
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl text-center">Sign Up</CardTitle>
-              <CardDescription className="text-center">
-                Enter your details to create an account
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Form {...form}>

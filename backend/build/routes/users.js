@@ -1,16 +1,14 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-const express_1 = require("express");
-const users_1 = require("../controllers/users");
+import { Router } from "express";
+import { getUsers } from "../controllers/users.js";
 class UserRouter {
-  router = (0, express_1.Router)();
+  router = Router();
   constructor() {
     this.intializeRoutes();
   }
   intializeRoutes() {
-    this.router.get("/", users_1.getUsers);
+    this.router.get("/", getUsers);
     //this.router.post("/", createUser);
     // this.router.delete("/:userId", deleteUser);
   }
 }
-exports.default = new UserRouter().router;
+export default new UserRouter().router;

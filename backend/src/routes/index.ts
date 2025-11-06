@@ -1,6 +1,6 @@
 import { Application } from "express";
-import userRouter from "./users";
-import userPreferenceRouter from "./user-preferences";
+import userRouter from "./users.js";
+import userPreferenceRouter from "./user-preferences.js";
 
 export default class Routes {
   constructor(app: Application) {

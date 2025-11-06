@@ -127,7 +127,7 @@ export function SignUp() {
           <div className="mb-8 text-center lg:text-left">
             <h2 className="text-3xl mb-2">Create your account</h2>
             <p className="text-muted-foreground">
-              Sign up to start planning your trips
+              Sign up to start planning trips your way.
             </p>
           </div>
 
@@ -185,9 +185,6 @@ export function SignUp() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Password</FormLabel>
-                        <FormDescription>
-                          Choose a password (min 8 characters)
-                        </FormDescription>
                         <FormControl>
                           <Input
                             {...field}

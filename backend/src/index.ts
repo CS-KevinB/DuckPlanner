@@ -1,10 +1,14 @@
 import express, { Application } from "express";
 import cors, { CorsOptions } from "cors";
-import Routes from "./routes";
+import Routes from "./routes/index.js";
 import helmet from "helmet";
 import path from "path";
 import { toNodeHandler } from "better-auth/node";
-import { auth } from "./lib/auth";
+import { auth } from "./lib/auth.js";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export default class Server {
   constructor(app: Application) {

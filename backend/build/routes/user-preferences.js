@@ -1,15 +1,16 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-const express_1 = require("express");
-const user_preferences_1 = require("../controllers/user-preferences");
+import { Router } from "express";
+import {
+  getUserPreferences,
+  updateUserPreferences,
+} from "../controllers/user-preferences.js";
 class UserPreferenceRouter {
-  router = (0, express_1.Router)();
+  router = Router();
   constructor() {
     this.initializeRoutes();
   }
   initializeRoutes() {
-    this.router.get("/:userId", user_preferences_1.getUserPreferences);
-    this.router.post("/:userId", user_preferences_1.updateUserPreferences);
+    this.router.get("/:userId", getUserPreferences);
+    this.router.post("/:userId", updateUserPreferences);
   }
 }
-exports.default = new UserPreferenceRouter().router;
+export default new UserPreferenceRouter().router;

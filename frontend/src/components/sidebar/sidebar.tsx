@@ -78,9 +78,7 @@ export function AppSidebar() {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton className="text-primary-foreground transition-all duration-200">
-                <LogOut />
-              </SidebarMenuButton>
+              <LogOut />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>

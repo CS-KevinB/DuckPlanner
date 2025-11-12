@@ -1,3 +1,13 @@
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Textarea } from '@/components/ui/textarea'
 import { useSession } from '@/lib/auth-client'
 import { createFileRoute } from '@tanstack/react-router'
 import React, { useState, useEffect } from 'react'
@@ -38,11 +48,11 @@ function RouteComponent() {
     image: '',
   })
 
-  if (!user) {
-    return null
-  }
-
   useEffect(() => {
+    if (!user) {
+      return
+    }
+    // from kinsey: use useQuery/useMutation instead of fetching in a useEffect
     const fetchTrips = async () => {
       try {
         //GET request from router
@@ -71,6 +81,9 @@ function RouteComponent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!user) {
+      return null
+    }
 
     const tripPayload = {
       userId: user.id,
@@ -157,139 +170,149 @@ function RouteComponent() {
       day: 'numeric',
     })
   }
+  if (!user) {
+    return null
+  }
 
   return (
     <div className="space-y-6 p-4">
       <div className="flex items-start justify-between w-full gap-20">
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <h1>My Trips</h1>
           <p className="text-gray-500">
             Plan and manage your travel adventures
           </p>
         </div>
-        <button
-          className="px-4 py-2 bg-blue-600 text-white rounded whitespace-nowrap flex-shrink-0"
-          onClick={() => {
-            resetForm()
-            setIsDialogOpen(true)
-          }}
-        >
-          Create New Trip
-        </button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger>
+            <Button
+              className="px-4 py-2 bg-blue-600 text-white rounded whitespace-nowrap shrink-0"
+              onClick={() => {
+                resetForm()
+                setIsDialogOpen(true)
+              }}
+            >
+              Create New Trip
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="p-0 flex items-center justify-center z-50">
+            <ScrollArea>
+              <div className=" p-6 rounded w-full max-w-md max-h-[90%]">
+                <DialogTitle className="text-lg font-bold mb-4">
+                  {editingTrip ? 'Edit Trip' : 'Create New Trip'}
+                </DialogTitle>
+                <form className="space-y-3" onSubmit={handleSubmit}>
+                  <div>
+                    <label className="block mb-1">Trip Name *</label>
+                    <Input
+                      type="text"
+                      value={formData.name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
+                      required
+                      className="w-full border px-2 py-1 rounded"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block mb-1">Start Date *</label>
+                      <Input
+                        type="date"
+                        value={formData.startDate}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            startDate: e.target.value,
+                          })
+                        }
+                        required
+                        className="w-full border px-2 py-1 rounded"
+                      />
+                    </div>
+                    <div>
+                      <label className="block mb-1">End Date *</label>
+                      <Input
+                        type="date"
+                        value={formData.endDate}
+                        min={formData.startDate}
+                        onChange={(e) =>
+                          setFormData({ ...formData, endDate: e.target.value })
+                        }
+                        required
+                        className="w-full border px-2 py-1 rounded"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block mb-1">
+                      Attendees (display only)
+                    </label>
+                    <Input
+                      type="text"
+                      value={formData.attendees}
+                      onChange={(e) =>
+                        setFormData({ ...formData, attendees: e.target.value })
+                      }
+                      placeholder="Enter names separated by commas"
+                      className="w-full border px-2 py-1 rounded"
+                      disabled
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Note: Attendee management needs to be implemented with
+                      user selection
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block mb-1">Notes</label>
+                    <Textarea
+                      value={formData.notes}
+                      onChange={(e) =>
+                        setFormData({ ...formData, notes: e.target.value })
+                      }
+                      rows={3}
+                      className="w-full border px-2 py-1 rounded"
+                      placeholder="Additional notes about your trip"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block mb-1">Image URL</label>
+                    <Input
+                      type="text"
+                      value={formData.image}
+                      onChange={(e) =>
+                        setFormData({ ...formData, image: e.target.value })
+                      }
+                      className="w-full border px-2 py-1 rounded"
+                      placeholder="Optional image URL"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 mt-3">
+                    <Button
+                      type="button"
+                      className="px-4 py-2 border rounded"
+                      onClick={() => setIsDialogOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="px-4 py-2 bg-blue-600 text-white rounded"
+                    >
+                      {editingTrip ? 'Update Trip' : 'Create Trip'}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </ScrollArea>
+          </DialogContent>
+        </Dialog>
       </div>
-
-      {/* Create/Edit Trip Dialog */}
-      {isDialogOpen && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/30 z-50">
-          <div className="bg-white p-6 rounded shadow-lg w-full max-w-md">
-            <h2 className="text-lg font-bold mb-4">
-              {editingTrip ? 'Edit Trip' : 'Create New Trip'}
-            </h2>
-            <form className="space-y-3" onSubmit={handleSubmit}>
-              <div>
-                <label className="block mb-1">Trip Name *</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  required
-                  className="w-full border px-2 py-1 rounded"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block mb-1">Start Date *</label>
-                  <input
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, startDate: e.target.value })
-                    }
-                    required
-                    className="w-full border px-2 py-1 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1">End Date *</label>
-                  <input
-                    type="date"
-                    value={formData.endDate}
-                    min={formData.startDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, endDate: e.target.value })
-                    }
-                    required
-                    className="w-full border px-2 py-1 rounded"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block mb-1">Attendees (display only)</label>
-                <input
-                  type="text"
-                  value={formData.attendees}
-                  onChange={(e) =>
-                    setFormData({ ...formData, attendees: e.target.value })
-                  }
-                  placeholder="Enter names separated by commas"
-                  className="w-full border px-2 py-1 rounded"
-                  disabled
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Note: Attendee management needs to be implemented with user
-                  selection
-                </p>
-              </div>
-
-              <div>
-                <label className="block mb-1">Notes</label>
-                <textarea
-                  value={formData.notes}
-                  onChange={(e) =>
-                    setFormData({ ...formData, notes: e.target.value })
-                  }
-                  rows={3}
-                  className="w-full border px-2 py-1 rounded"
-                  placeholder="Additional notes about your trip"
-                />
-              </div>
-
-              <div>
-                <label className="block mb-1">Image URL</label>
-                <input
-                  type="text"
-                  value={formData.image}
-                  onChange={(e) =>
-                    setFormData({ ...formData, image: e.target.value })
-                  }
-                  className="w-full border px-2 py-1 rounded"
-                  placeholder="Optional image URL"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 mt-3">
-                <button
-                  type="button"
-                  className="px-4 py-2 border rounded"
-                  onClick={() => setIsDialogOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded"
-                >
-                  {editingTrip ? 'Update Trip' : 'Create Trip'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Trips List */}
       <div className="grid gap-4">
@@ -318,25 +341,25 @@ function RouteComponent() {
               )}
               {trip.notes && <p>Notes: {trip.notes}</p>}
               <div className="flex gap-2 mt-2">
-                <button
+                <Button
                   className="px-2 py-1 border rounded"
                   onClick={() => handleEdit(trip)}
                 >
                   Edit
-                </button>
-                <button
+                </Button>
+                <Button
                   className="px-2 py-1 border rounded bg-red-500 text-white"
                   onClick={() => handleDelete(trip.id)}
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             </div>
           ))
         )}
       </div>
       <div className="justify-center">
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <h1>Suggested Trips</h1>
           <p className="text-gray-500">AI generated trips coming soon!</p>
         </div>

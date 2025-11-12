@@ -14,7 +14,6 @@ export default function Map() {
         '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
     }).addTo(map)
 
-    // Example marker
     const marker = L.marker([3.2028, 73.2207]).addTo(map)
     marker.bindPopup('<b>Maldives</b><br>Trip destination.').openPopup()
 

@@ -1,6 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
+  "type": "module",
   "main": "/src/index.ts",
   "license": "MIT",
   "dependencies": {
@@ -23,7 +24,7 @@
   "scripts": {
     "clean": "node ./scripts/clean.js",
     "build": "yarn run clean && tsc && prisma generate --schema=./prisma/schema.prisma",
-    "dev": "ts-node server.ts",
+    "dev": "nodemon --exec tsx server.ts",
     "start": "node server.js"
   },
   "keywords": [
@@ -35,8 +36,15 @@
     "@types/node": "^24.4.0",
     "@types/node-fetch": "^2.6.13",
     "@types/pg": "^8.15.5",
+    "nodemon": "^3.1.10",
     "rimraf": "^5.0.0",
     "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.2"
+  },
+  "ts-node": {
+    "require": [
+      "tsconfig-paths/register"
+    ]
   }
 }

@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.getUsers = getUsers;
-const client_1 = require("@prisma/client");
-const prisma = new client_1.PrismaClient();
-async function getUsers(req, res) {
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
+export async function getUsers(req, res) {
   try {
     const users = await prisma.user.findMany();
     res.json(users);

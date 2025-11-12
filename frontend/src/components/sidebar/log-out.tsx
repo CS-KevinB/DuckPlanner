@@ -1,11 +1,26 @@
-import { Link } from '@tanstack/react-router'
+import { authClient } from '@/lib/auth-client'
+import { useNavigate } from '@tanstack/react-router'
+import { SidebarMenuButton } from '../ui/sidebar'
 
 export function LogOut() {
+  const navigate = useNavigate()
+  async function handleLogOut() {
+    await authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          navigate({ to: '/' })
+        },
+      },
+    })
+  }
   return (
-    <Link to="/" rel="noreferrer" className="text-primary-foreground w-full">
-      <div className="flex gap-2 text-primary-foreground items-center px-2">
+    <SidebarMenuButton
+      onClick={() => handleLogOut()}
+      className="cursor-pointer text-primary-foreground transition-all duration-200"
+    >
+      <div className="flex justify-start text-left  p-0 gap-2 text-primary-foreground items-center px-2">
         <span className="font-semibold">Log Out</span>
       </div>
-    </Link>
+    </SidebarMenuButton>
   )
 }

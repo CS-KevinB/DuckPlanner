@@ -5,7 +5,7 @@ import {
   createTrip,
   updateTrip,
   deleteTrip,
-} from "../controllers/trips";
+} from "../controllers/trips.js";
 
 class TripRouter {
   router = Router();

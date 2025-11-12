@@ -13,6 +13,24 @@ import { toast } from 'sonner'
 import { UserPreferences } from '@/lib/types'
 import { authClient } from '@/lib/auth-client'
 
+// zod form validation schema
+const schema = z.object({
+  user: z.object({
+    name: z.string(),
+    email: z.string().email(),
+    image: z.string().optional(),
+    currentPassword: z.string().optional(),
+    newPassword: z.string().optional(),
+  }),
+  preferences: z.object({
+    transportation: z.string().optional(),
+    budget: z.string().optional(),
+    foods: z.array(z.string()).optional(),
+    activities: z.array(z.string()).optional(),
+    rooms: z.array(z.string()).optional(),
+  }),
+})
+
 async function updatePreferences({
   userId,
   preferences,
@@ -67,6 +85,8 @@ export function ProfileForm({ user }: { user: User }) {
       updatedAt: new Date(),
     },
   ])
+
+  // useQuery GETTER
   const { data: preferences } = useQuery({
     queryKey: ['user-preferences', userId],
     queryFn: async () => {
@@ -78,6 +98,7 @@ export function ProfileForm({ user }: { user: User }) {
       return response.json()
     },
   })
+  // useMutation SETTER
   const { mutate: changeName } = useMutation({
     mutationFn: updateUserName,
     onSuccess: () => {
@@ -123,22 +144,6 @@ export function ProfileForm({ user }: { user: User }) {
     .filter((pref) => pref.type === 'room')
     .map((pref) => pref.value)
   const [edit, setEdit] = useState<boolean>(false)
-  const schema = z.object({
-    user: z.object({
-      name: z.string(),
-      email: z.string().email(),
-      image: z.string().optional(),
-      currentPassword: z.string().optional(),
-      newPassword: z.string().optional(),
-    }),
-    preferences: z.object({
-      transportation: z.string().optional(),
-      budget: z.string().optional(),
-      foods: z.array(z.string()).optional(),
-      activities: z.array(z.string()).optional(),
-      rooms: z.array(z.string()).optional(),
-    }),
-  })
 
   const form = useForm({
     resolver: zodResolver(schema),

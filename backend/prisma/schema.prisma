@@ -14,16 +14,17 @@ datasource db {
 }
 
 model User {
-  id            String       @id
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  preferences   UserPreferences[]
-
+  id             String       @id
+  name           String
+  email          String
+  emailVerified  Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+  sessions       Session[]
+  accounts       Account[]
+  preferences    UserPreferences[]
+  trips          Trip[]
+  attendingTrips Trip[] @relation("TripAttendees")
   @@unique([email])
   @@map("user")
 }
@@ -83,4 +84,20 @@ model UserPreferences {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@map("user_preferences")
+}
+
+model Trip {
+  id        String   @id @default(cuid())
+  userID    String
+  user      User     @relation(fields: [userID], references: [id], onDelete: Cascade)
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  attendees User[]   @relation("TripAttendees")
+  notes     String?
+  image     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("trip")
 }

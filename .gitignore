@@ -7,5 +7,5 @@ count.txt
 .nitro
 .tanstack
 node_modules
-
+.yarn/install-state.gz
 .vercel

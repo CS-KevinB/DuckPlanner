@@ -165,7 +165,7 @@ function PlannerPage() {
         })}
       </div>
 
-      <div className="w-96 sticky top-20 h-[calc(100vh-3rem)]">
+      <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
           <Map />
         </div>

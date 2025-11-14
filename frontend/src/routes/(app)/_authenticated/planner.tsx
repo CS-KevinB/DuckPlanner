@@ -1,70 +1,81 @@
-import React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
-import Map from '@/components/planner/map'
+import { Outlet } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@/components/ui/select'
 
 export const Route = createFileRoute('/(app)/_authenticated/planner')({
-  component: RouteComponent,
+  component: PlannerPage,
 })
 
-function RouteComponent() {
+interface Trip {
+  id: string
+  name: string
+  startDate: string
+  endDate: string
+  notes?: string
+  image?: string
+}
+
+function PlannerPage() {
   const { data } = useSession()
   const user = data?.user
+  const navigate = useNavigate()
 
-  if (!user) {
-    return null
-  }
+  const params = useParams({ strict: false })
+  const selectedTripId = params.tripId
+
+  const [trips, setTrips] = useState<Trip[]>([])
+
+  useEffect(() => {
+    if (!user) return
+
+    const loadTrips = async () => {
+      const res = await fetch(`/api/trips?userId=${user.id}`)
+      const tripsData = await res.json()
+      setTrips(tripsData)
+    }
+
+    loadTrips()
+  }, [user])
+
+  if (!user) return null
 
   return (
-    <div className="px-4 py-6 w-full">
-      <div className="text-3xl font-bold text-center mt-2">
-        {user.name}'s Planner
-      </div>
+    <div className="p-6 space-y-6">
+      {!selectedTripId && (
+        <>
+          <h1 className="text-2xl font-bold">Select a Trip</h1>
 
-      <div className="w-11/12 mx-auto mt-8">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Select a Trip
-            </h3>
-            <p className="text-sm text-slate-500 mt-1">
-              Choose a trip to view and plan your itinerary
-            </p>
-          </div>
+          <Select
+            onValueChange={(tripId) =>
+              navigate({
+                to: '/planner/$tripId',
+                params: { tripId },
+              })
+            }
+          >
+            <SelectTrigger className="w-[300px]">
+              <SelectValue placeholder="Choose trip" />
+            </SelectTrigger>
 
-          <div className="relative">
-            <select className="appearance-none w-full h-12 rounded-md border border-slate-100 bg-slate-50 px-4 pr-10 text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-300">
-              <option>Select a trip</option>
-              <option>Summer Vacation</option>
-              <option>Business Trip</option>
-              <option>Weekend Getaway</option>
-            </select>
-
-            <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-              <svg
-                className="w-5 h-5 text-slate-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <Map />
-        </div>
-      </div>
+            <SelectContent>
+              {trips.map((trip) => (
+                <SelectItem key={trip.id} value={trip.id}>
+                  {trip.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
+      )}
+      <Outlet />
     </div>
   )
 }
-
-export default RouteComponent

@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/select'
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-
 import { Button } from '@/components/ui/button'
 import { Calendar, Clock, Hotel, MapPin, Plane, Plus } from 'lucide-react'
+
 import Map from '@/components/planner/map'
 
 interface Trip {
@@ -64,25 +64,6 @@ function PlannerPage() {
 
     loadTrips()
   }, [user, tripId])
-
-  useEffect(() => {
-    if (!selectedTrip) return
-
-    setEvents([
-      {
-        id: '1',
-        type: 'flight',
-        title: 'Flight EK 654',
-        time: `${selectedTrip.startDate}T08:30`,
-      },
-      {
-        id: '2',
-        type: 'hotel',
-        title: 'Check-in - Hotel',
-        time: `${selectedTrip.startDate}T15:00`,
-      },
-    ])
-  }, [selectedTrip])
 
   if (!selectedTrip) return <div className="p-6">Loading trip…</div>
 

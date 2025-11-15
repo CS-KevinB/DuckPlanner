@@ -75,12 +75,12 @@ export default function TripsView() {
       <div className="flex items-start justify-between w-full gap-20 mb-2">
         <div>
           <h1 className="text-2xl font-bold">My Trips</h1>
-          <p className="text-gray-500">
+          <p className="text-[var(--gray)]">
             Plan and manage your travel adventures
           </p>
         </div>
         <Button
-          className="px-4 py-2 bg-blue-600 text-white rounded whitespace-nowrap shrink-0"
+          className="px-4 py-2 bg-[var(--dark-blue)] text-[var(--white)] rounded whitespace-nowrap shrink-0"
           onClick={() => {
             setEditingTrip(null)
             setIsDialogOpen(true)
@@ -92,7 +92,7 @@ export default function TripsView() {
 
       <div className="grid gap-4">
         {trips.length === 0 ? (
-          <p className="text-gray-500">No trips planned yet.</p>
+          <p className="text-[var(--gray)]">No trips planned yet.</p>
         ) : (
           trips.map((t) => (
             <TripCard

@@ -4,6 +4,15 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
+import type { DateRange } from 'react-day-picker'
+import { Label } from '@/components/ui/label'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { ChevronDownIcon } from 'lucide-react'
 import type { Trip } from './trip-card'
 
 interface Props {
@@ -30,6 +39,9 @@ export default function TripForm({
     image: '',
   })
 
+  const [range, setRange] = useState<DateRange | undefined>(undefined)
+  const [dateOpen, setDateOpen] = useState(false)
+
   useEffect(() => {
     if (initial) {
       setForm({
@@ -40,6 +52,14 @@ export default function TripForm({
         notes: initial.notes || '',
         image: initial.image || '',
       })
+      try {
+        setRange({
+          from: new Date(initial.startDate),
+          to: new Date(initial.endDate),
+        })
+      } catch (e) {
+        setRange(undefined)
+      }
     } else {
       setForm({
         name: '',
@@ -49,6 +69,7 @@ export default function TripForm({
         notes: '',
         image: '',
       })
+      setRange(undefined)
     }
   }, [initial, open])
 
@@ -58,8 +79,8 @@ export default function TripForm({
       name: form.name,
       startDate: form.startDate,
       endDate: form.endDate,
-      notes: form.notes || null,
-      image: form.image || null,
+      notes: form.notes || undefined,
+      image: form.image || undefined,
       attendees: [],
     })
     onOpenChange(false)
@@ -69,11 +90,11 @@ export default function TripForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-0 flex items-center justify-center z-50">
         <ScrollArea>
-          <div className="p-6 rounded w-full max-w-md max-h-[90%]">
-            <DialogTitle className="text-lg font-bold mb-4">
+          <div className="p-6 rounded w-full max-w-md max-h-[90%] mx-auto">
+            <DialogTitle className="text-lg font-bold mb-4 text-left">
               {initial ? 'Edit Trip' : 'Create New Trip'}
             </DialogTitle>
-            <form className="space-y-3" onSubmit={handleSubmit}>
+            <form className="space-y-3 w-full" onSubmit={handleSubmit}>
               <div>
                 <label className="block mb-1">Trip Name *</label>
                 <Input
@@ -85,32 +106,53 @@ export default function TripForm({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block mb-1">Start Date *</label>
-                  <Input
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) =>
-                      setForm({ ...form, startDate: e.target.value })
-                    }
-                    required
-                    className="w-full border px-2 py-1 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1">End Date *</label>
-                  <Input
-                    type="date"
-                    value={form.endDate}
-                    min={form.startDate}
-                    onChange={(e) =>
-                      setForm({ ...form, endDate: e.target.value })
-                    }
-                    required
-                    className="w-full border px-2 py-1 rounded"
-                  />
-                </div>
+              <div>
+                <Label htmlFor="dates" className="mb-1 block">
+                  Dates *
+                </Label>
+                <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      id="dates"
+                      className="w-full justify-between font-normal"
+                    >
+                      {range && range.from && range.to
+                        ? `${range.from.toLocaleDateString()} — ${range.to.toLocaleDateString()}`
+                        : 'Select dates'}
+                      <ChevronDownIcon />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-auto overflow-hidden p-0"
+                    align="start"
+                  >
+                    <Calendar
+                      mode="range"
+                      selected={range ?? undefined}
+                      classNames={{
+                        today: 'bg-gray-100 text-gray-800 rounded-md',
+                      }}
+                      captionLayout="dropdown"
+                      onSelect={(value) => {
+                        // value is a Range ({ from?, to? })
+                        const v = value as DateRange | undefined
+                        setRange(v ?? undefined)
+                        setForm({
+                          ...form,
+                          startDate: v?.from
+                            ? v.from.toISOString().split('T')[0]
+                            : '',
+                          endDate: v?.to
+                            ? v.to.toISOString().split('T')[0]
+                            : '',
+                        })
+                        // close only when both from and to are selected
+                        if (v && v.from && v.to) setDateOpen(false)
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div>
@@ -163,7 +205,7 @@ export default function TripForm({
                 </Button>
                 <Button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded"
+                  className="px-4 py-2 bg-[var(--dark-blue)] text-white rounded"
                 >
                   {initial ? 'Update Trip' : 'Create Trip'}
                 </Button>

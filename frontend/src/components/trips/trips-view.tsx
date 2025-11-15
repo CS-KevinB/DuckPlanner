@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useSession } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
+import { Plus } from 'lucide-react'
 import TripCard, { Trip as TripType } from './trip-card'
 import TripForm from './trip-form'
 
@@ -80,29 +81,32 @@ export default function TripsView() {
           </p>
         </div>
         <Button
-          className="px-4 py-2 bg-[var(--dark-blue)] text-[var(--white)] rounded whitespace-nowrap shrink-0"
+          className="px-4 py-2 bg-[var(--dark-blue)] text-[var(--white)] rounded whitespace-nowrap shrink-0 inline-flex items-center gap-2"
           onClick={() => {
             setEditingTrip(null)
             setIsDialogOpen(true)
           }}
         >
+          <Plus className="size-4" />
           Create New Trip
         </Button>
       </div>
 
-      <div className="grid gap-4">
+      <div>
         {trips.length === 0 ? (
           <p className="text-[var(--gray)]">No trips planned yet.</p>
         ) : (
-          trips.map((t) => (
-            <TripCard
-              key={t.id}
-              trip={t}
-              onEdit={handleEdit}
-              onArchive={() => {}}
-              onDelete={handleDelete}
-            />
-          ))
+          <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {trips.map((t) => (
+              <TripCard
+                key={t.id}
+                trip={t}
+                onEdit={handleEdit}
+                onArchive={() => {}}
+                onDelete={handleDelete}
+              />
+            ))}
+          </div>
         )}
       </div>
 

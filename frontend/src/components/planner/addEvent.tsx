@@ -1,0 +1,41 @@
+'use client'
+
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Plus } from 'lucide-react'
+
+interface Props {
+  onSelect: (type: 'event' | 'flight' | 'hotel' | 'activity') => void
+}
+
+export function AddEventDropdown({ onSelect }: Props) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" variant="outline">
+          <Plus className="w-4 h-4 mr-2" /> Add Event
+        </Button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent className="w-40" align="end">
+        <DropdownMenuItem onClick={() => onSelect('event')}>
+          Event
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onSelect('flight')}>
+          Flight
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onSelect('hotel')}>
+          Hotel
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onSelect('activity')}>
+          Activity
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

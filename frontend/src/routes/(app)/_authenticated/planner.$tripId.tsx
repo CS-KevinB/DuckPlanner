@@ -1,6 +1,7 @@
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { useEffect, useState } from 'react'
+import { AddEventDropdown } from '@/components/planner/addEvent'
 
 import {
   Select,
@@ -44,6 +45,11 @@ function PlannerPage() {
   const { data } = useSession()
   const user = data?.user
   const navigate = useNavigate()
+  const [openForm, setOpenForm] = useState<
+    'none' | 'event' | 'flight' | 'hotel' | 'activity'
+  >('none')
+
+  const [activeDay, setActiveDay] = useState<string | null>(null)
 
   const [trips, setTrips] = useState<Trip[]>([])
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
@@ -129,12 +135,18 @@ function PlannerPage() {
 
           return (
             <Card key={key}>
-              <CardHeader className="pb-2 flex flex-row justify-between items-center">
-                <CardTitle>{formatReadableDate(day)}</CardTitle>
-                <Button size="sm" variant="outline">
-                  <Plus className="w-4 h-4 mr-2" /> Add Event
-                </Button>
-              </CardHeader>
+              <div className="flex justify-between items-center px-6 py-4 border-b">
+                <h3 className="text-lg font-semibold">
+                  {formatReadableDate(day)}
+                </h3>
+
+                <AddEventDropdown
+                  onSelect={(type) => {
+                    setActiveDay(key)
+                    setOpenForm(type)
+                  }}
+                />
+              </div>
 
               <CardContent className="space-y-3">
                 {dayEvents.length === 0 && (

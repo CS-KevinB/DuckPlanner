@@ -101,3 +101,25 @@ model Trip {
 
   @@map("trip")
 }
+
+
+model Event {
+  id        String    @id @default(cuid())
+  name      String
+  start     DateTime
+  end       DateTime
+  notes     String?
+  image     String?
+}
+
+model Hotel {
+  id        String    @id @default(cuid())
+}
+
+model Flight {
+  id        String    @id @default(cuid())
+}
+
+model Activity {
+  id        String    @id @default(cuid())
+}

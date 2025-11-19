@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+import { EditActivityPlan } from '@/components/planner/eventPlan'
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Calendar, Clock, Hotel, MapPin, Plane, Plus } from 'lucide-react'
@@ -153,6 +155,9 @@ function PlannerPage() {
                   <div className="py-6 text-center text-gray-500">
                     <Calendar className="w-6 h-6 mx-auto mb-2 opacity-50" />
                     No events planned for this day
+                    <div>
+                      <EditActivityPlan />
+                    </div>
                   </div>
                 )}
 

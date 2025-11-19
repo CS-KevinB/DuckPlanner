@@ -88,33 +88,61 @@ model UserPreferences {
 }
 
 model Trip {
-  id         String     @id @default(cuid())
-  userID     String
-  user       User       @relation(fields: [userID], references: [id], onDelete: Cascade)
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   name       String
   startDate  DateTime
   endDate    DateTime
-  attendees  User[]     @relation("TripAttendees")
+  attendees  User[]    @relation("TripAttendees")
   notes      String?
   image      String?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @default(now()) @updatedAt
-  hotels     Hotel[]
-  flights    Flight[]
-  activities Activity[]
-  location   Location?  @relation(fields: [locationId], references: [id])
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  location   Location? @relation(fields: [locationId], references: [id])
   locationId String?
+  events     Event[]
 
   @@map("trip")
 }
 
+model Event {
+  id         String    @id @default(cuid())
+  tripId     String
+  trip       Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name       String
+  startTime  DateTime
+  endTime    DateTime
+  type       EventType
+  locationId String
+  location   Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  // optional one-to-one relationships for specific event details
+  flightId String? @unique
+  flight   Flight? @relation(fields: [flightId], references: [id])
+
+  activityId String?   @unique
+  activity   Activity? @relation(fields: [activityId], references: [id])
+
+  hotelId String? @unique
+  hotel   Hotel?  @relation(fields: [hotelId], references: [id])
+
+  @@map("event")
+}
+
+enum EventType {
+  HOTEL
+  FLIGHT
+  ACTIVITY
+}
+
 model Hotel {
   id           String   @id @default(cuid())
-  tripId       String
-  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  locationId   String
-  location     Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  name         String
+  eventId      String   @unique
+  event        Event?
   roomType     String?
   checkInDate  DateTime
   checkOutDate DateTime
@@ -122,15 +150,13 @@ model Hotel {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
 
-  @@map("hotel")
+  @@map("hotel_details")
 }
 
 model Flight {
   id           String   @id @default(cuid())
-  tripId       String
-  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  locationId   String
-  location     Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  eventId      String   @unique
+  event        Event?
   flightNumber String
   seat         String?
   takeoffTime  DateTime
@@ -141,41 +167,35 @@ model Flight {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
 
-  @@map("flight")
+  @@map("flight_details")
 }
 
 model Activity {
-  id         String   @id @default(cuid())
-  tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  locationId String
-  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  name       String
-  startTime  DateTime
-  endTime    DateTime
-  cost       Float?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  id        String   @id @default(cuid())
+  eventId   String   @unique
+  event     Event?
+  name      String
+  cost      Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
-  @@map("activity")
+  @@map("activity_details")
 }
 
 model Location {
-  id         String     @id @default(cuid())
-  name       String
-  address    String
-  city       String
-  state      String
-  country    String
-  postcode   String
-  latitude   Float
-  longitude  Float
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @default(now()) @updatedAt
-  activities Activity[]
-  flights    Flight[]
-  hotels     Hotel[]
-  trips      Trip[]
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  state     String
+  country   String
+  postcode  String
+  latitude  Float
+  longitude Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  trips     Trip[]
+  events    Event[]
 
   @@map("location")
 }

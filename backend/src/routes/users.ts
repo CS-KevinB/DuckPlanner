@@ -1,6 +1,8 @@
 import { Router } from "express";
-import { getUsers } from "../controllers/users.js";
+import { getUsers, postUserImage, getUserImage } from "../controllers/users.js";
+import multer from "multer";
 
+const upload = multer({ storage: multer.memoryStorage() });
 class UserRouter {
   router = Router();
 
@@ -10,6 +12,8 @@ class UserRouter {
 
   intializeRoutes() {
     this.router.get("/", getUsers);
+    this.router.post("/:userId/image", upload.single("image"), postUserImage);
+    this.router.get("/:userId/image", getUserImage);
     //this.router.post("/", createUser);
     // this.router.delete("/:userId", deleteUser);
   }

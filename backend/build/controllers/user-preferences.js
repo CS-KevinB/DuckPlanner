@@ -13,7 +13,6 @@ export async function getUserPreferences(req, res) {
     const userPreferences = await prisma.userPreferences.findMany({
       where: { userId: userId },
     });
-    console.log("userPreferences", userPreferences);
     res.json(userPreferences);
   } catch (error) {
     console.error("getUserPreferences error:", error);

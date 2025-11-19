@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { UserPreferences } from '@/lib/types'
 import { authClient } from '@/lib/auth-client'
+import { PutBlobResult } from '@vercel/blob'
 
 // zod form validation schema
 const schema = z.object({
@@ -19,6 +20,12 @@ const schema = z.object({
     name: z.string(),
     email: z.string().email(),
     image: z.string().optional(),
+    imageFile: z
+      .instanceof(File)
+      .optional()
+      .refine((file) => (file ? file.size / (1024 * 1024) <= 4.5 : true), {
+        message: 'Image size must be less than 4.5MB',
+      }),
     currentPassword: z.string().optional(),
     newPassword: z.string().optional(),
   }),
@@ -66,6 +73,22 @@ async function updatePassword({
   })
 }
 
+async function updateUserImage({
+  userId,
+  image,
+}: {
+  userId: string
+  image: File
+}) {
+  const form = new FormData()
+  form.append('image', image)
+  const response = await fetch(`/api/users/${userId}/image`, {
+    body: form,
+    method: 'POST',
+  })
+  console.log('updating image', image)
+}
+
 async function updateUserName({ name }: { name: string }) {
   await authClient.updateUser({
     name: name,
@@ -73,6 +96,8 @@ async function updateUserName({ name }: { name: string }) {
 }
 
 export function ProfileForm({ user }: { user: User }) {
+  const [blob, setBlob] = useState<PutBlobResult | null>(null)
+
   const queryClient = useQueryClient()
   const userId = user.id
   const [prefs, setPrefs] = useState<UserPreferences[]>([
@@ -98,7 +123,31 @@ export function ProfileForm({ user }: { user: User }) {
       return response.json()
     },
   })
+
+  const { data: dbImage } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${userId}/image`)
+      if (!response.ok) {
+        throw new Error('Failed to fetch user')
+      }
+      const newBlob = (await response.json()) as PutBlobResult
+      setBlob(newBlob)
+      return response.json()
+    },
+  })
   // useMutation SETTER
+  const { mutate: changeImage } = useMutation({
+    mutationFn: updateUserImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user', userId] })
+      toast.success('Image updated successfully')
+    },
+    onError: (error) => {
+      toast.error(`Failed to update image: ${error}`)
+      console.error(error)
+    },
+  })
   const { mutate: changeName } = useMutation({
     mutationFn: updateUserName,
     onSuccess: () => {
@@ -151,7 +200,7 @@ export function ProfileForm({ user }: { user: User }) {
       user: {
         name: user.name,
         email: user.email,
-        image: user.image || '',
+        image: blob?.url || '',
       },
       preferences: {
         transportation: transportation,
@@ -162,32 +211,40 @@ export function ProfileForm({ user }: { user: User }) {
       },
     },
   })
-
   async function onSubmit(data: z.infer<typeof schema>) {
     const dirtyFields = form.formState.dirtyFields
     setEdit(false)
-    if (dirtyFields.user?.name && data.user.name) {
-      changeName({ name: data.user.name })
-    }
-    if (
-      dirtyFields.user?.newPassword &&
-      data.user.currentPassword &&
-      data.user.newPassword
-    ) {
-      changePassword({
-        currentPass: data.user.currentPassword,
-        newPass: data.user.newPassword,
-      })
-    }
-    if (
-      dirtyFields.preferences &&
-      (data.preferences.activities ||
-        data.preferences.budget ||
-        data.preferences.foods ||
-        data.preferences.rooms ||
-        data.preferences.transportation)
-    ) {
-      updatePrefs({ userId: userId, preferences: data.preferences })
+    try {
+      if (dirtyFields.user?.name && data.user.name) {
+        changeName({ name: data.user.name })
+      }
+      if (data.user.imageFile) {
+        console.log(data.user.imageFile.size / 1024)
+        changeImage({ userId: userId, image: data.user.imageFile })
+      }
+      if (
+        dirtyFields.user?.newPassword &&
+        data.user.currentPassword &&
+        data.user.newPassword
+      ) {
+        changePassword({
+          currentPass: data.user.currentPassword,
+          newPass: data.user.newPassword,
+        })
+      }
+      if (
+        dirtyFields.preferences &&
+        (data.preferences.activities ||
+          data.preferences.budget ||
+          data.preferences.foods ||
+          data.preferences.rooms ||
+          data.preferences.transportation)
+      ) {
+        updatePrefs({ userId: userId, preferences: data.preferences })
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to update preferences')
     }
     form.reset()
   }
@@ -200,7 +257,7 @@ export function ProfileForm({ user }: { user: User }) {
           className="flex flex-col w-full gap-6"
         >
           <ProfileHeader edit={edit} setEdit={setEdit} />
-          <AccountInformation user={user} edit={edit} />
+          <AccountInformation user={user} edit={edit} imageBlob={blob} />
           <EditPassword edit={edit} />
           <TravelPreferences edit={edit} />
           {/* <DeleteUser /> */}

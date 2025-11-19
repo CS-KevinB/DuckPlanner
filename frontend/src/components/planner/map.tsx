@@ -26,7 +26,7 @@ export default function Map() {
     <div
       id="trip-map"
       style={{
-        height: '400px',
+        height: '520px',
         width: '100%',
         borderRadius: '12px',
         overflow: 'hidden',

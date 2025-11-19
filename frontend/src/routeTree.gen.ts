@@ -16,6 +16,7 @@ import { Route as appAuthenticatedRouteImport } from './routes/(app)/_authentica
 import { Route as appAuthenticatedTripsRouteImport } from './routes/(app)/_authenticated/trips'
 import { Route as appAuthenticatedProfileRouteImport } from './routes/(app)/_authenticated/profile'
 import { Route as appAuthenticatedPlannerRouteImport } from './routes/(app)/_authenticated/planner'
+import { Route as appAuthenticatedPlannerTripIdRouteImport } from './routes/(app)/_authenticated/planner.$tripId'
 
 const OtherRoute = OtherRouteImport.update({
   id: '/other',
@@ -51,22 +52,30 @@ const appAuthenticatedPlannerRoute = appAuthenticatedPlannerRouteImport.update({
   path: '/planner',
   getParentRoute: () => appAuthenticatedRoute,
 } as any)
+const appAuthenticatedPlannerTripIdRoute =
+  appAuthenticatedPlannerTripIdRouteImport.update({
+    id: '/$tripId',
+    path: '/$tripId',
+    getParentRoute: () => appAuthenticatedPlannerRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/other': typeof OtherRoute
   '/sign-up': typeof authSignUpRoute
   '/': typeof authIndexRoute
-  '/planner': typeof appAuthenticatedPlannerRoute
+  '/planner': typeof appAuthenticatedPlannerRouteWithChildren
   '/profile': typeof appAuthenticatedProfileRoute
   '/trips': typeof appAuthenticatedTripsRoute
+  '/planner/$tripId': typeof appAuthenticatedPlannerTripIdRoute
 }
 export interface FileRoutesByTo {
   '/other': typeof OtherRoute
   '/sign-up': typeof authSignUpRoute
   '/': typeof authIndexRoute
-  '/planner': typeof appAuthenticatedPlannerRoute
+  '/planner': typeof appAuthenticatedPlannerRouteWithChildren
   '/profile': typeof appAuthenticatedProfileRoute
   '/trips': typeof appAuthenticatedTripsRoute
+  '/planner/$tripId': typeof appAuthenticatedPlannerTripIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -74,15 +83,30 @@ export interface FileRoutesById {
   '/(app)/_authenticated': typeof appAuthenticatedRouteWithChildren
   '/(auth)/sign-up': typeof authSignUpRoute
   '/(auth)/': typeof authIndexRoute
-  '/(app)/_authenticated/planner': typeof appAuthenticatedPlannerRoute
+  '/(app)/_authenticated/planner': typeof appAuthenticatedPlannerRouteWithChildren
   '/(app)/_authenticated/profile': typeof appAuthenticatedProfileRoute
   '/(app)/_authenticated/trips': typeof appAuthenticatedTripsRoute
+  '/(app)/_authenticated/planner/$tripId': typeof appAuthenticatedPlannerTripIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/other' | '/sign-up' | '/' | '/planner' | '/profile' | '/trips'
+  fullPaths:
+    | '/other'
+    | '/sign-up'
+    | '/'
+    | '/planner'
+    | '/profile'
+    | '/trips'
+    | '/planner/$tripId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/other' | '/sign-up' | '/' | '/planner' | '/profile' | '/trips'
+  to:
+    | '/other'
+    | '/sign-up'
+    | '/'
+    | '/planner'
+    | '/profile'
+    | '/trips'
+    | '/planner/$tripId'
   id:
     | '__root__'
     | '/other'
@@ -92,6 +116,7 @@ export interface FileRouteTypes {
     | '/(app)/_authenticated/planner'
     | '/(app)/_authenticated/profile'
     | '/(app)/_authenticated/trips'
+    | '/(app)/_authenticated/planner/$tripId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -152,17 +177,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appAuthenticatedPlannerRouteImport
       parentRoute: typeof appAuthenticatedRoute
     }
+    '/(app)/_authenticated/planner/$tripId': {
+      id: '/(app)/_authenticated/planner/$tripId'
+      path: '/$tripId'
+      fullPath: '/planner/$tripId'
+      preLoaderRoute: typeof appAuthenticatedPlannerTripIdRouteImport
+      parentRoute: typeof appAuthenticatedPlannerRoute
+    }
   }
 }
 
+interface appAuthenticatedPlannerRouteChildren {
+  appAuthenticatedPlannerTripIdRoute: typeof appAuthenticatedPlannerTripIdRoute
+}
+
+const appAuthenticatedPlannerRouteChildren: appAuthenticatedPlannerRouteChildren =
+  {
+    appAuthenticatedPlannerTripIdRoute: appAuthenticatedPlannerTripIdRoute,
+  }
+
+const appAuthenticatedPlannerRouteWithChildren =
+  appAuthenticatedPlannerRoute._addFileChildren(
+    appAuthenticatedPlannerRouteChildren,
+  )
+
 interface appAuthenticatedRouteChildren {
-  appAuthenticatedPlannerRoute: typeof appAuthenticatedPlannerRoute
+  appAuthenticatedPlannerRoute: typeof appAuthenticatedPlannerRouteWithChildren
   appAuthenticatedProfileRoute: typeof appAuthenticatedProfileRoute
   appAuthenticatedTripsRoute: typeof appAuthenticatedTripsRoute
 }
 
 const appAuthenticatedRouteChildren: appAuthenticatedRouteChildren = {
-  appAuthenticatedPlannerRoute: appAuthenticatedPlannerRoute,
+  appAuthenticatedPlannerRoute: appAuthenticatedPlannerRouteWithChildren,
   appAuthenticatedProfileRoute: appAuthenticatedProfileRoute,
   appAuthenticatedTripsRoute: appAuthenticatedTripsRoute,
 }

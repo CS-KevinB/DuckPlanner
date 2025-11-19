@@ -117,6 +117,7 @@ model Event {
   locationId String
   location   Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
   notes      String?
+  cost       Float?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @default(now()) @updatedAt
 
@@ -130,6 +131,9 @@ model Event {
   hotelId String? @unique
   hotel   Hotel?  @relation(fields: [hotelId], references: [id])
 
+  rideshareId String?    @unique
+  rideshare   Rideshare? @relation(fields: [rideshareId], references: [id])
+
   @@map("event")
 }
 
@@ -137,49 +141,47 @@ enum EventType {
   HOTEL
   FLIGHT
   ACTIVITY
+  RIDESHARE
 }
 
 model Hotel {
-  id           String   @id @default(cuid())
-  eventId      String   @unique
-  event        Event?
-  roomType     String?
-  checkInDate  DateTime
-  checkOutDate DateTime
-  cost         Float?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  id       String  @id @default(cuid())
+  eventId  String  @unique
+  event    Event?
+  roomType String?
 
-  @@map("hotel_details")
+  @@map("hotel")
 }
 
 model Flight {
-  id           String   @id @default(cuid())
-  eventId      String   @unique
+  id           String  @id @default(cuid())
+  eventId      String  @unique
   event        Event?
   flightNumber String
   seat         String?
-  takeoffTime  DateTime
-  landingTime  DateTime
   origin       String
   destination  String
-  cost         Float?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
 
-  @@map("flight_details")
+  @@map("flight")
 }
 
 model Activity {
-  id        String   @id @default(cuid())
-  eventId   String   @unique
-  event     Event?
-  name      String
-  cost      Float?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  id      String @id @default(cuid())
+  eventId String @unique
+  event   Event?
+  name    String
 
-  @@map("activity_details")
+  @@map("activity")
+}
+
+model Rideshare {
+  id      String @id @default(cuid())
+  eventId String @unique
+  event   Event?
+
+  // Carsson to add necessary additional details (e.g., driver name, vehicle info)
+
+  @@map("rideshare")
 }
 
 model Location {

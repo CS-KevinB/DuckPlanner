@@ -42,6 +42,15 @@ export default function TripForm({
   const [range, setRange] = useState<DateRange | undefined>(undefined)
   const [dateOpen, setDateOpen] = useState(false)
 
+  //Allows us to control which month is displayed in the calendar and grey out days before and after months in the same week
+  const [displayMonth, setDisplayMonth] = useState<Date>(
+    range?.from ?? new Date(),
+  )
+
+  useEffect(() => {
+    if (range?.from) setDisplayMonth(range.from)
+  }, [range?.from])
+
   useEffect(() => {
     if (initial) {
       setForm({
@@ -130,12 +139,22 @@ export default function TripForm({
                     <Calendar
                       mode="range"
                       selected={range ?? undefined}
+                      showOutsideDays
+                      // control which month is shown and update state when user navigates months
+                      month={displayMonth}
+                      onMonthChange={setDisplayMonth}
+                      // disable any day that is not in the currently displayed month/year
+                      disabled={(date: Date) =>
+                        date.getMonth() !== displayMonth.getMonth() ||
+                        date.getFullYear() !== displayMonth.getFullYear()
+                      }
                       classNames={{
+                        // Day class for days outside current month — adjust class key if your Calendar wrapper uses a different key
+                        day_outside: 'text-gray-300 pointer-events-none',
                         today: 'bg-gray-100 text-gray-800 rounded-md',
                       }}
                       captionLayout="dropdown"
                       onSelect={(value) => {
-                        // value is a Range ({ from?, to? })
                         const v = value as DateRange | undefined
                         setRange(v ?? undefined)
                         setForm({
@@ -147,7 +166,6 @@ export default function TripForm({
                             ? v.to.toISOString().split('T')[0]
                             : '',
                         })
-                        // close only when both from and to are selected
                         if (v && v.from && v.to) setDateOpen(false)
                       }}
                     />

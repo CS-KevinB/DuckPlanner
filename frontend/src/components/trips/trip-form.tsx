@@ -1,8 +1,12 @@
-import React, { useEffect, useState } from 'react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { useState } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import type { DateRange } from 'react-day-picker'
@@ -12,186 +16,250 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { ChevronDownIcon } from 'lucide-react'
+import { Camera, ChevronDownIcon, Pencil, Plus } from 'lucide-react'
 import type { Trip } from './trip-card'
+import z from 'zod'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '../ui/form'
+import { Tag, TagInput } from 'emblor'
 
-interface Props {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  initial?: Trip | null
-  onSubmit: (
-    payload: Omit<Trip, 'id' | 'attendees'> & { attendees?: string[] },
-  ) => Promise<void>
-}
+const formSchema = z.object({
+  name: z.string().min(1),
+  startDate: z.string().min(1),
+  endDate: z.string().min(1),
+  attendees: z.array(z.string()),
+  notes: z.string(),
+  imageFile: z.string(z.instanceof(File)).optional(),
+})
 
-export default function TripForm({
-  open,
-  onOpenChange,
-  initial = null,
-  onSubmit,
-}: Props) {
-  const [form, setForm] = useState({
-    name: '',
-    startDate: '',
-    endDate: '',
-    attendees: '',
-    notes: '',
-    image: '',
+export default function TripForm({ initial }: { initial?: Trip }) {
+  const [open, setOpen] = useState(false)
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(),
+    to: new Date(),
+  })
+  const [tags, setTags] = useState<Tag[]>([])
+  const [activeTagIndex, setActiveTagIndex] = useState<number | null>(null)
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      startDate: '',
+      endDate: '',
+      attendees: [],
+      notes: '',
+      imageFile: undefined,
+    },
   })
 
-  const [range, setRange] = useState<DateRange | undefined>(undefined)
-  const [dateOpen, setDateOpen] = useState(false)
-
-  useEffect(() => {
-    if (initial) {
-      setForm({
-        name: initial.name,
-        startDate: initial.startDate.split('T')[0],
-        endDate: initial.endDate.split('T')[0],
-        attendees: initial.attendees?.map((a) => a.name).join(', ') || '',
-        notes: initial.notes || '',
-        image: initial.image || '',
-      })
-      try {
-        setRange({
-          from: new Date(initial.startDate),
-          to: new Date(initial.endDate),
-        })
-      } catch (e) {
-        setRange(undefined)
-      }
-    } else {
-      setForm({
-        name: '',
-        startDate: '',
-        endDate: '',
-        attendees: '',
-        notes: '',
-        image: '',
-      })
-      setRange(undefined)
-    }
-  }, [initial, open])
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    await onSubmit({
-      name: form.name,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      notes: form.notes || undefined,
-      image: form.image || undefined,
-      attendees: [],
+  async function onSubmit(data: z.infer<typeof formSchema>) {
+    tags.forEach((tag) => {
+      data.attendees.push(tag.text)
     })
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 flex items-center justify-center z-50">
-        <ScrollArea>
-          <div className="p-6 rounded w-full max-w-md max-h-[90%] mx-auto">
-            <DialogTitle className="text-lg font-bold mb-4 text-left">
-              {initial ? 'Edit Trip' : 'Create New Trip'}
-            </DialogTitle>
-            <form className="space-y-3 w-full" onSubmit={handleSubmit}>
-              <div>
-                <label className="block mb-1">Trip Name *</label>
-                <Input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  required
-                  className="w-full border px-2 py-1 rounded"
-                />
-              </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger>
+        <Button className="px-4 py-2 bg-(--dark-blue) text-(--white) rounded whitespace-nowrap shrink-0 inline-flex items-center gap-2">
+          {initial ? (
+            <span className="flex items-center gap-1">
+              <Pencil className="size-4" /> Edit trip
+            </span>
+          ) : (
+            <span className="flex items-center gap-1">
+              <Plus className="size-4" />
+              Create New Trip
+            </span>
+          )}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="p-0 flex items-center justify-center w-full">
+        <div className="p-6 rounded w-full max-w-md max-h-[90%] mx-auto">
+          <DialogTitle className="text-lg font-bold mb-4 text-left">
+            {initial ? 'Edit Trip' : 'Create New Trip'}
+          </DialogTitle>
+          <Form {...form}>
+            <form
+              className="space-y-3 w-full"
+              onSubmit={form.handleSubmit(onSubmit)}
+            >
+              <FormField
+                control={form.control}
+                name={'name'}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div>
+                        <FormLabel className="block mb-1">
+                          Trip Name *
+                        </FormLabel>
+                        <Input
+                          type="text"
+                          className="w-full border px-2 py-1 rounded"
+                          {...field}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name={'startDate'}
+                render={({ field }) => (
+                  <FormItem>
+                    <Label htmlFor="dates" className="mb-1 block">
+                      Dates *
+                    </Label>
+                    <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          id="dates"
+                          className="hover:bg-input hover:text-current w-full justify-between font-normal"
+                        >
+                          {dateRange && dateRange.from && dateRange.to
+                            ? `${dateRange.from.toLocaleDateString()} — ${dateRange.to.toLocaleDateString()}`
+                            : 'Select dates'}
+                          <ChevronDownIcon />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-auto overflow-hidden p-0"
+                        align="start"
+                      >
+                        <Calendar
+                          mode="range"
+                          selected={dateRange ?? undefined}
+                          classNames={{
+                            today: 'bg-gray-100 text-gray-800 rounded-md',
+                          }}
+                          captionLayout="dropdown"
+                          onSelect={(value) => {
+                            // value is a Range ({ from?, to? })
+                            const v = value as DateRange | undefined
+                            form.setValue(
+                              'startDate',
+                              v?.from
+                                ? v.from.toISOString().split('T')[0]
+                                : new Date().toISOString().split('T')[0],
+                            )
+                            form.setValue(
+                              'endDate',
+                              v?.to
+                                ? v.to.toISOString().split('T')[0]
+                                : new Date().toISOString().split('T')[0],
+                            )
+                            setDateRange(v)
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name={'attendees'}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div>
+                        <FormLabel className="block mb-1">Attendees</FormLabel>
+                        <TagInput
+                          tags={tags}
+                          setTags={(newTags) => {
+                            setTags(newTags)
+                          }}
+                          placeholder="Add a tag"
+                          styleClasses={{
+                            inlineTagsContainer:
+                              'border-input rounded-md bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring outline-none focus-within:ring-[3px] focus-within:ring-ring/50 p-1 gap-1',
+                            input: 'w-full min-w-[80px] shadow-none px-2 h-7',
+                            tag: {
+                              body: 'h-7 relative bg-background border border-input hover:bg-background rounded-md font-medium text-xs ps-2 pe-7',
+                              closeButton:
+                                'absolute -inset-y-px -end-px p-0 rounded-e-md flex size-7 transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] text-muted-foreground/80 hover:text-foreground',
+                            },
+                          }}
+                          activeTagIndex={activeTagIndex}
+                          setActiveTagIndex={setActiveTagIndex}
+                        />
+                        <FormDescription>
+                          Input attendees' emails
+                        </FormDescription>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name={'notes'}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="block mb-1">Notes</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        className="w-full border px-2 py-1 rounded"
+                        placeholder="Additional notes about your trip"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <div>
-                <Label htmlFor="dates" className="mb-1 block">
-                  Dates *
-                </Label>
-                <Popover open={dateOpen} onOpenChange={setDateOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      id="dates"
-                      className="w-full justify-between font-normal"
-                    >
-                      {range && range.from && range.to
-                        ? `${range.from.toLocaleDateString()} — ${range.to.toLocaleDateString()}`
-                        : 'Select dates'}
-                      <ChevronDownIcon />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-auto overflow-hidden p-0"
-                    align="start"
-                  >
-                    <Calendar
-                      mode="range"
-                      selected={range ?? undefined}
-                      classNames={{
-                        today: 'bg-gray-100 text-gray-800 rounded-md',
-                      }}
-                      captionLayout="dropdown"
-                      onSelect={(value) => {
-                        // value is a Range ({ from?, to? })
-                        const v = value as DateRange | undefined
-                        setRange(v ?? undefined)
-                        setForm({
-                          ...form,
-                          startDate: v?.from
-                            ? v.from.toISOString().split('T')[0]
-                            : '',
-                          endDate: v?.to
-                            ? v.to.toISOString().split('T')[0]
-                            : '',
-                        })
-                        // close only when both from and to are selected
-                        if (v && v.from && v.to) setDateOpen(false)
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div>
-                <label className="block mb-1">Attendees (display only)</label>
-                <Input
-                  type="text"
-                  value={form.attendees}
-                  onChange={(e) =>
-                    setForm({ ...form, attendees: e.target.value })
-                  }
-                  placeholder="Enter names separated by commas"
-                  className="w-full border px-2 py-1 rounded"
-                  disabled
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Note: Attendee management needs to be implemented with user
-                  selection
-                </p>
-              </div>
-
-              <div>
-                <label className="block mb-1">Notes</label>
-                <Textarea
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  rows={3}
-                  className="w-full border px-2 py-1 rounded"
-                  placeholder="Additional notes about your trip"
-                />
-              </div>
-
-              <div>
-                <label className="block mb-1">Image URL</label>
-                <Input
-                  type="text"
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
-                  className="w-full border px-2 py-1 rounded"
-                  placeholder="Optional image URL"
+                <FormField
+                  control={form.control}
+                  name="imageFile"
+                  render={({ field: { value: _unused, ...field } }) => (
+                    <FormItem>
+                      <FormControl>
+                        <div className="relative">
+                          <label
+                            className="flex justify-center items-center cursor-pointer border bg-background shadow-xs hover:bg-input dark:bg-input/30 dark:border-input dark:hover:bg-input/50 py-2 text-sm font-medium transition-all duration-200 h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5"
+                            htmlFor="user.imageFile"
+                          >
+                            <Camera className="w-4 h-4" />
+                            Choose Photo
+                            <Input
+                              type="file"
+                              id="user.imageFile"
+                              placeholder="Enter text..."
+                              className="hidden"
+                              {...field}
+                              onChange={(e) =>
+                                field.onChange(
+                                  e.target.files && e.target.files[0],
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
 
@@ -199,7 +267,7 @@ export default function TripForm({
                 <Button
                   type="button"
                   className="px-4 py-2 border rounded"
-                  onClick={() => onOpenChange(false)}
+                  onClick={() => setOpen(false)}
                 >
                   Cancel
                 </Button>
@@ -211,8 +279,8 @@ export default function TripForm({
                 </Button>
               </div>
             </form>
-          </div>
-        </ScrollArea>
+          </Form>
+        </div>
       </DialogContent>
     </Dialog>
   )

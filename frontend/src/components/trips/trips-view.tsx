@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from '@/lib/auth-client'
-import { Button } from '@/components/ui/button'
-import { Plus } from 'lucide-react'
 import TripCard, { Trip as TripType } from './trip-card'
 import TripForm from './trip-form'
 
@@ -10,8 +8,7 @@ export default function TripsView() {
   const user = data?.user
 
   const [trips, setTrips] = useState<TripType[]>([])
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [editingTrip, setEditingTrip] = useState<TripType | null>(null)
+  const [editingTrip, setEditingTrip] = useState<TripType>()
 
   useEffect(() => {
     if (!user) return
@@ -51,13 +48,12 @@ export default function TripsView() {
     } catch (e) {
       console.error(e)
     } finally {
-      setEditingTrip(null)
+      setEditingTrip(undefined)
     }
   }
 
   const handleEdit = (trip: TripType) => {
     setEditingTrip(trip)
-    setIsDialogOpen(true)
   }
 
   const handleDelete = async (id: string) => {
@@ -76,25 +72,16 @@ export default function TripsView() {
       <div className="flex items-start justify-between w-full gap-20 mb-2">
         <div>
           <h1 className="text-2xl font-bold">My Trips</h1>
-          <p className="text-[var(--gray)]">
+          <p className="text-(--gray)">
             Plan and manage your travel adventures
           </p>
         </div>
-        <Button
-          className="px-4 py-2 bg-[var(--dark-blue)] text-[var(--white)] rounded whitespace-nowrap shrink-0 inline-flex items-center gap-2"
-          onClick={() => {
-            setEditingTrip(null)
-            setIsDialogOpen(true)
-          }}
-        >
-          <Plus className="size-4" />
-          Create New Trip
-        </Button>
+        <TripForm />
       </div>
 
       <div>
         {trips.length === 0 ? (
-          <p className="text-[var(--gray)]">No trips planned yet.</p>
+          <p className="text-(--gray)">No trips planned yet.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {trips.map((t) => (
@@ -109,13 +96,7 @@ export default function TripsView() {
           </div>
         )}
       </div>
-
-      <TripForm
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        initial={editingTrip}
-        onSubmit={handleCreateOrUpdate}
-      />
+      <TripForm initial={editingTrip} />
     </div>
   )
 }

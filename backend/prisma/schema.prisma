@@ -14,7 +14,7 @@ datasource db {
 }
 
 model User {
-  id             String       @id
+  id             String            @id
   name           String
   email          String
   image          String?
@@ -23,9 +23,7 @@ model User {
   updatedAt      DateTime  @default(now()) @updatedAt
   sessions       Session[]
   accounts       Account[]
-  preferences    UserPreferences[]
-  trips          Trip[]
-  attendingTrips Trip[] @relation("TripAttendees")
+
   @@unique([email])
   @@map("user")
 }
@@ -76,9 +74,8 @@ model Verification {
 }
 
 model UserPreferences {
-  id        Int   @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   userId    String
-  user      User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      String
   value     String
   createdAt DateTime @default(now())
@@ -88,17 +85,92 @@ model UserPreferences {
 }
 
 model Trip {
+  id         String    @id @default(cuid())
+  userId     String?
+  name       String
+  startDate  DateTime
+  endDate    DateTime
+  attendees  String[]
+  notes      String?
+  image      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  locationId String?
+
+  @@map("trip")
+}
+
+model Event {
+  id         String    @id @default(cuid())
+  tripId     String
+  name       String
+  startTime  DateTime
+  endTime    DateTime?
+  type       EventType
+  locationId String
+  notes      String?
+  cost       Float?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  @@map("event")
+}
+
+enum EventType {
+  HOTEL
+  FLIGHT
+  ACTIVITY
+  RIDESHARE
+}
+
+model Hotel {
+  id       String  @id @default(cuid())
+  eventId  String  @unique
+  roomType String?
+  roomNum  String?
+
+  @@map("hotel")
+}
+
+model Flight {
+  id           String  @id @default(cuid())
+  eventId      String  @unique
+  flightNumber String
+  seat         String?
+  origin       String
+  destination  String
+
+  @@map("flight")
+}
+
+model Activity {
+  id      String @id @default(cuid())
+  eventId String @unique
+  name    String
+
+  @@map("activity")
+}
+
+model Rideshare {
+  id      String @id @default(cuid())
+  eventId String @unique
+  // Carsson to add necessary additional details (e.g., driver name, vehicle info)
+
+  @@map("rideshare")
+}
+
+model Location {
   id        String   @id @default(cuid())
-  userID    String
-  user      User     @relation(fields: [userID], references: [id], onDelete: Cascade)
   name      String
-  startDate DateTime
-  endDate   DateTime
-  attendees User[]   @relation("TripAttendees")
-  notes     String?
-  image     String?
+  address   String
+  city      String
+  state     String
+  country   String
+  postcode  String
+  latitude  Float
+  longitude Float
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  @@map("trip")
+  @@map("location")
 }

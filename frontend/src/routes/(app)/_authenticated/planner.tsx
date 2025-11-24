@@ -10,6 +10,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+import { eventPlan } from '@/components/planner/eventPlan'
+
 export const Route = createFileRoute('/(app)/_authenticated/planner')({
   component: PlannerPage,
 })

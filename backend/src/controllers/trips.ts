@@ -14,30 +14,30 @@ export async function getTrips(req: Request, res: Response) {
   try {
     const trips = await prisma.trip.findMany({
       where: {
-        OR: [{ userID: userId }, { attendees: { some: { id: userId } } }],
+        userId: userId,
       },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        attendees: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
+      // include: {
+      //   user: {
+      //     select: {
+      //       id: true,
+      //       name: true,
+      //       email: true,
+      //     },
+      //   },
+      //   attendees: {
+      //     select: {
+      //       id: true,
+      //       name: true,
+      //       email: true,
+      //     },
+      //   },
+      // },
       orderBy: {
         startDate: "asc",
       },
     });
     res.json(trips);
-  } catch (error) {
+  } catch (error: any) {
     console.error("getTrips error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
@@ -64,35 +64,30 @@ export async function createTrip(req: Request, res: Response) {
   try {
     const trip = await prisma.trip.create({
       data: {
-        userID: userId,
+        userId: userId,
         name,
         startDate: new Date(startDate),
         endDate: new Date(endDate),
         notes: notes || null,
         image: image || null,
-        attendees:
-          attendees && attendees.length > 0
-            ? {
-                connect: attendees.map((id: string) => ({ id })),
-              }
-            : undefined,
+        attendees: attendees && attendees.length > 0 ? attendees : undefined,
       },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        attendees: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
+      // include: {
+      //   user: {
+      //     select: {
+      //       id: true,
+      //       name: true,
+      //       email: true,
+      //     },
+      //   },
+      //   attendees: {
+      //     select: {
+      //       id: true,
+      //       name: true,
+      //       email: true,
+      //     },
+      //   },
+      // },
     });
     res.json(trip);
   } catch (error) {
@@ -131,29 +126,24 @@ export async function updateTrip(req: Request, res: Response) {
         endDate: endDate ? new Date(endDate) : undefined,
         notes: notes !== undefined ? notes : undefined,
         image: image !== undefined ? image : undefined,
-        attendees:
-          attendees && attendees.length > 0
-            ? {
-                connect: attendees.map((id: string) => ({ id })),
-              }
-            : undefined,
+        attendees: attendees && attendees.length > 0 ? attendees : undefined,
       },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        attendees: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
+      // include: {
+      //   user: {
+      //     select: {
+      //       id: true,
+      //       name: true,
+      //       email: true,
+      //     },
+      //   },
+      // attendees: {
+      //   select: {
+      //     id: true,
+      //     name: true,
+      //     email: true,
+      //   },
+      // },
+      // },
     });
     res.json(trip);
   } catch (error) {

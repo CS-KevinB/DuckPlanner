@@ -22,9 +22,6 @@ model User {
   updatedAt      DateTime          @default(now()) @updatedAt
   sessions       Session[]
   accounts       Account[]
-  preferences    UserPreferences[]
-  trips          Trip[]
-  attendingTrips Trip[]            @relation("TripAttendees")
 
   @@unique([email])
   @@map("user")
@@ -78,7 +75,6 @@ model Verification {
 model UserPreferences {
   id        Int      @id @default(autoincrement())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      String
   value     String
   createdAt DateTime @default(now())
@@ -90,18 +86,15 @@ model UserPreferences {
 model Trip {
   id         String    @id @default(cuid())
   userId     String?
-  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name       String
   startDate  DateTime
   endDate    DateTime
-  attendees  User[]    @relation("TripAttendees")
+  attendees  String[]
   notes      String?
   image      String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @default(now()) @updatedAt
-  location   Location? @relation(fields: [locationId], references: [id])
   locationId String?
-  events     Event[]
 
   @@map("trip")
 }
@@ -109,13 +102,11 @@ model Trip {
 model Event {
   id         String    @id @default(cuid())
   tripId     String
-  trip       Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
   name       String
   startTime  DateTime
   endTime    DateTime?
   type       EventType
   locationId String
-  location   Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
   notes      String?
   cost       Float?
   createdAt  DateTime  @default(now())
@@ -179,8 +170,6 @@ model Location {
   longitude Float
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
-  trips     Trip[]
-  events    Event[]
 
   @@map("location")
 }

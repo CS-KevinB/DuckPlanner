@@ -14,7 +14,7 @@ export async function getTrips(req: Request, res: Response) {
   try {
     const trips = await prisma.trip.findMany({
       where: {
-        OR: [{ userID: userId }, { attendees: { some: { id: userId } } }],
+        OR: [{ userId: userId }, { attendees: { some: { id: userId } } }],
       },
       include: {
         user: {
@@ -37,7 +37,7 @@ export async function getTrips(req: Request, res: Response) {
       },
     });
     res.json(trips);
-  } catch (error) {
+  } catch (error: any) {
     console.error("getTrips error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
@@ -64,7 +64,7 @@ export async function createTrip(req: Request, res: Response) {
   try {
     const trip = await prisma.trip.create({
       data: {
-        userID: userId,
+        userId: userId,
         name,
         startDate: new Date(startDate),
         endDate: new Date(endDate),

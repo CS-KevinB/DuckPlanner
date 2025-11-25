@@ -212,7 +212,7 @@ export function SignUp() {
                 <Link to="/">
                   <Button
                     variant="ghost"
-                    className="px-0 cursor-pointer group"
+                    className="px-0 cursor-pointer hover:bg-background hover:text-current group"
                     type="button"
                   >
                     <span className="group-hover:underline underline-offset-2">

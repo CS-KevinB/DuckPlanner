@@ -15,7 +15,7 @@ function RouteComponent() {
 
   return (
     <div className=" w-full mx-20 py-8">
-      <TripsView />
+      <TripsView userId={user.id} />
     </div>
   )
 }

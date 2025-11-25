@@ -86,7 +86,6 @@ async function updateUserImage({
     body: form,
     method: 'POST',
   })
-  console.log('updating image', image)
 }
 
 async function updateUserName({ name }: { name: string }) {
@@ -219,7 +218,6 @@ export function ProfileForm({ user }: { user: User }) {
         changeName({ name: data.user.name })
       }
       if (data.user.imageFile) {
-        console.log(data.user.imageFile.size / 1024)
         changeImage({ userId: userId, image: data.user.imageFile })
       }
       if (

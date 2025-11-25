@@ -86,11 +86,9 @@ model UserPreferences {
 
 model Trip {
   id         String    @id @default(cuid())
-  userId     String?
   name       String
   startDate  DateTime
   endDate    DateTime
-  attendees  String[]
   notes      String?
   image      String?
   createdAt  DateTime  @default(now())
@@ -173,4 +171,14 @@ model Location {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@map("location")
+}
+
+model TripAttendee {
+  id       String   @id @default(cuid())
+  userId   String
+  tripId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("trip_attendee")
 }

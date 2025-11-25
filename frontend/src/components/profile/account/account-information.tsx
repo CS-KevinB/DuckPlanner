@@ -24,7 +24,6 @@ export function AccountInformation({
   imageBlob?: PutBlobResult | null
 }) {
   const { control } = useFormContext()
-  console.log(imageBlob)
   return (
     <Card className="flex flex-col justify-center">
       <CardContent>

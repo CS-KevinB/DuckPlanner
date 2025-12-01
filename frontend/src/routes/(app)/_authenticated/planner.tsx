@@ -10,8 +10,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-import { eventPlan } from '@/components/planner/eventPlan'
-
 export const Route = createFileRoute('/(app)/_authenticated/planner')({
   component: PlannerPage,
 })
@@ -31,7 +29,7 @@ function PlannerPage() {
   const navigate = useNavigate()
 
   const params = useParams({ strict: false })
-  const selectedTripId = params.tripId
+  const selectedTripId = params.tripId as string | undefined
 
   const [trips, setTrips] = useState<Trip[]>([])
 
@@ -39,9 +37,21 @@ function PlannerPage() {
     if (!user) return
 
     const loadTrips = async () => {
-      const res = await fetch(`/api/trips?userId=${user.id}`)
-      const tripsData = await res.json()
-      setTrips(tripsData)
+      try {
+        const res = await fetch(`/api/trips/attendees/${user.id}`)
+
+        if (!res.ok) {
+          console.error('Failed to load trips', res.status, await res.text())
+          setTrips([])
+          return
+        }
+
+        const tripsData: Trip[] = await res.json()
+        setTrips(tripsData)
+      } catch (err) {
+        console.error('Error loading trips', err)
+        setTrips([])
+      }
     }
 
     loadTrips()

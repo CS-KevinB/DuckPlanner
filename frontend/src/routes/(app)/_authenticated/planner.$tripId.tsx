@@ -2,6 +2,7 @@ import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { useEffect, useState } from 'react'
 import { AddEventDropdown } from '@/components/planner/addEvent'
+import { AddFlightDialog, Flight } from '@/components/planner/addFlight'
 
 import {
   Select,
@@ -11,9 +12,17 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Calendar, Clock, Hotel, MapPin, Plane, Plus } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import {
+  Calendar,
+  Clock,
+  Hotel,
+  MapPin,
+  Plane,
+  Edit2,
+  Trash2,
+  ChevronRight,
+} from 'lucide-react'
 
 import Map from '@/components/planner/map'
 
@@ -31,6 +40,7 @@ interface PlannerEvent {
   title: string
   time: string
   location?: string
+  details?: Flight
 }
 
 export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
@@ -45,33 +55,93 @@ function PlannerPage() {
   const { data } = useSession()
   const user = data?.user
   const navigate = useNavigate()
+
   const [openForm, setOpenForm] = useState<
     'none' | 'event' | 'flight' | 'hotel' | 'activity'
   >('none')
 
   const [activeDay, setActiveDay] = useState<string | null>(null)
-
   const [trips, setTrips] = useState<Trip[]>([])
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [events, setEvents] = useState<PlannerEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
+  const [editingFlight, setEditingFlight] = useState<Flight | null>(null)
 
   useEffect(() => {
-    async function loadTrips() {
+    async function loadTripsAndFlights() {
       if (!user) return
 
-      const res = await fetch(`/api/trips?userId=${user.id}`)
-      const data = await res.json()
+      try {
+        setLoading(true)
 
-      setTrips(data)
+        const tripsRes = await fetch(`/api/trips/attendees/${user.id}`)
+        const tripsData = await tripsRes.json()
+        setTrips(tripsData)
 
-      const match = data.find((t: Trip) => t.id === tripId)
-      setSelectedTrip(match)
+        const match = tripsData.find((t: Trip) => t.id === tripId)
+        setSelectedTrip(match || null)
+
+        if (tripId) {
+          const flightsRes = await fetch(`/api/flights/trip/${tripId}`)
+          if (flightsRes.ok) {
+            const flights: Flight[] = await flightsRes.json()
+            const flightEvents: PlannerEvent[] = []
+            flights.forEach((flight) => {
+              flightEvents.push(...eventsFromFlight(flight))
+            })
+            setEvents(flightEvents)
+          }
+        }
+      } catch (error) {
+        console.error('Error loading trips and flights:', error)
+      } finally {
+        setLoading(false)
+      }
     }
 
-    loadTrips()
+    loadTripsAndFlights()
   }, [user, tripId])
 
-  if (!selectedTrip) return <div className="p-6">Loading trip…</div>
+  const handleFlightAdded = (flight: Flight) => {
+    const newEvents = eventsFromFlight(flight)
+    setEvents((prev) => sortEvents([...prev, ...newEvents]))
+  }
+
+  const handleFlightUpdated = (updated: Flight) => {
+    setEvents((prev) => {
+      const others = prev.filter((ev) => ev.details?.id !== updated.id)
+      const replacement = eventsFromFlight(updated)
+      return sortEvents([...others, ...replacement])
+    })
+    setEditingFlight(null)
+  }
+
+  const handleDeleteFlight = (eventId: string) => {
+    const flightId = eventId.replace('-landing', '')
+
+    setEvents((prev) => prev.filter((ev) => ev.details?.id !== flightId))
+
+    if (editingFlight && editingFlight.id === flightId) {
+      setEditingFlight(null)
+    }
+  }
+
+  const handleEditFlight = (event: PlannerEvent) => {
+    if (!event.details) return
+    setEditingFlight(event.details)
+    const dep = new Date(event.details.departureTime || event.time)
+    setActiveDay(formatDateKey(dep))
+    setOpenForm('flight')
+  }
+
+  if (loading || !selectedTrip) {
+    return (
+      <div className="p-6">
+        <div className="text-lg">Loading trip…</div>
+      </div>
+    )
+  }
 
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
 
@@ -148,7 +218,7 @@ function PlannerPage() {
                 />
               </div>
 
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 pt-4">
                 {dayEvents.length === 0 && (
                   <div className="py-6 text-center text-gray-500">
                     <Calendar className="w-6 h-6 mx-auto mb-2 opacity-50" />
@@ -159,16 +229,80 @@ function PlannerPage() {
                 {dayEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="p-3 border rounded-md bg-gray-50 flex items-center gap-3"
+                    className="p-4 border rounded-lg bg-blue-50 border-blue-100 hover:bg-blue-100 transition-colors"
                   >
-                    {getIcon(ev.type)}
-                    <div className="flex-1">
-                      <p className="font-medium">{ev.title}</p>
-                      <p className="text-xs text-gray-500">
-                        {formatTime(ev.time)}
-                        {ev.location ? ` • ${ev.location}` : ''}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() =>
+                          setExpandedEvent(
+                            expandedEvent === ev.id ? null : ev.id,
+                          )
+                        }
+                        className="text-gray-500 hover:text-gray-700"
+                      >
+                        <ChevronRight
+                          className={`w-5 h-5 transition-transform ${
+                            expandedEvent === ev.id ? 'rotate-90' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {getIcon(ev.type)}
+
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-900">{ev.title}</p>
+                        <p className="text-sm text-gray-600">
+                          {formatTime(ev.time)}
+                          {ev.location ? ` • ${ev.location}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleEditFlight(ev)}
+                          className="p-2 hover:bg-blue-200 rounded-md transition-colors"
+                          title="Edit flight"
+                        >
+                          <Edit2 className="w-4 h-4 text-gray-600" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteFlight(ev.id)}
+                          className="p-2 hover:bg-red-100 rounded-md transition-colors"
+                          title="Delete flight"
+                        >
+                          <Trash2 className="w-4 h-4 text-red-600" />
+                        </button>
+                      </div>
                     </div>
+
+                    {expandedEvent === ev.id && ev.details && (
+                      <div className="mt-3 pt-3 border-t border-blue-200 ml-11 space-y-2 text-sm">
+                        {ev.details.flightNumber && (
+                          <p className="text-gray-700">
+                            <span className="font-medium">Flight Number:</span>{' '}
+                            {ev.details.flightNumber}
+                          </p>
+                        )}
+                        {ev.details.seatNumber && (
+                          <p className="text-gray-700">
+                            <span className="font-medium">Seat:</span>{' '}
+                            {ev.details.seatNumber}
+                          </p>
+                        )}
+                        {ev.details.departureTime && (
+                          <p className="text-gray-700">
+                            <span className="font-medium">Departure:</span>{' '}
+                            {formatFullDateTime(ev.details.departureTime)}
+                          </p>
+                        )}
+                        {ev.details.arrivalTime && (
+                          <p className="text-gray-700">
+                            <span className="font-medium">Arrival:</span>{' '}
+                            {formatFullDateTime(ev.details.arrivalTime)}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </CardContent>
@@ -176,6 +310,21 @@ function PlannerPage() {
           )
         })}
       </div>
+
+      <AddFlightDialog
+        open={openForm === 'flight'}
+        onOpenChange={(open) => {
+          if (!open) setEditingFlight(null)
+          setOpenForm(open ? 'flight' : 'none')
+        }}
+        tripId={selectedTrip.id}
+        defaultDate={
+          activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
+        }
+        onAdd={handleFlightAdded}
+        editingFlight={editingFlight}
+        onUpdate={handleFlightUpdated}
+      />
 
       <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
@@ -186,8 +335,10 @@ function PlannerPage() {
   )
 }
 
+/* ---------- helpers ---------- */
+
 function getDateRange(start: string, end: string) {
-  const arr = []
+  const arr: Date[] = []
   let cur = new Date(start)
   const last = new Date(end)
 
@@ -227,4 +378,51 @@ function formatTime(t: string) {
     hour: 'numeric',
     minute: '2-digit',
   })
+}
+
+function formatFullDateTime(t: string) {
+  const d = new Date(t)
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function eventsFromFlight(flight: Flight): PlannerEvent[] {
+  const plannerEvents: PlannerEvent[] = []
+
+  // departure event
+  plannerEvents.push({
+    id: flight.id!,
+    type: 'flight',
+    title: flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight',
+    time: flight.departureTime,
+    location: undefined,
+    details: flight,
+  })
+
+  // landing event
+  if (flight.arrivalTime) {
+    plannerEvents.push({
+      id: `${flight.id}-landing`,
+      type: 'flight',
+      title: `Landing - ${
+        flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight'
+      }`,
+      time: flight.arrivalTime,
+      location: undefined,
+      details: flight,
+    })
+  }
+
+  return plannerEvents
+}
+
+function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {
+  return [...evts].sort(
+    (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),
+  )
 }

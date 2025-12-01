@@ -14,15 +14,15 @@ datasource db {
 }
 
 model User {
-  id             String            @id
-  name           String
-  email          String
-  image          String?
-  emailVerified  Boolean   @default(false)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @default(now()) @updatedAt
-  sessions       Session[]
-  accounts       Account[]
+  id            String    @id
+  name          String
+  email         String
+  image         String?
+  emailVerified Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
 
   @@unique([email])
   @@map("user")
@@ -85,15 +85,16 @@ model UserPreferences {
 }
 
 model Trip {
-  id         String    @id @default(cuid())
+  id         String   @id @default(cuid())
   name       String
   startDate  DateTime
   endDate    DateTime
   notes      String?
   image      String?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @default(now()) @updatedAt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
   locationId String?
+  flights    Flight[]
 
   @@map("trip")
 }
@@ -131,14 +132,15 @@ model Hotel {
 }
 
 model Flight {
-  id           String  @id @default(cuid())
-  eventId      String  @unique
-  flightNumber String
-  seat         String?
-  origin       String
-  destination  String
-
-  @@map("flight")
+  id            String    @id @default(cuid())
+  tripId        String
+  trip          Trip      @relation(fields: [tripId], references: [id])
+  departureTime DateTime
+  arrivalTime   DateTime?
+  flightNumber  String?
+  seatNumber    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
 model Activity {
@@ -174,8 +176,8 @@ model Location {
 }
 
 model TripAttendee {
-  id       String   @id @default(cuid())
-  userId   String
+  id        String   @id @default(cuid())
+  userId    String
   tripId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt

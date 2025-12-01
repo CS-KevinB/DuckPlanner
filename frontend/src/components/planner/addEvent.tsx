@@ -22,10 +22,7 @@ export function AddEventDropdown({ onSelect }: Props) {
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="w-40" align="end">
-        <DropdownMenuItem onClick={() => onSelect('event')}>
-          Event
-        </DropdownMenuItem>
+      <DropdownMenuContent>
         <DropdownMenuItem onClick={() => onSelect('flight')}>
           Flight
         </DropdownMenuItem>

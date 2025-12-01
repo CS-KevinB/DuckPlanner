@@ -5,7 +5,7 @@
   "main": "/src/index.ts",
   "license": "MIT",
   "dependencies": {
-    "@prisma/client": "^6.16.1",
+    "@prisma/client": "6.3.1",
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
     "@types/morgan": "^1.9.10",
@@ -20,7 +20,6 @@
     "multer": "^2.0.2",
     "node-fetch": "^3.3.2",
     "pg": "^8.16.3",
-    "prisma": "^6.16.1",
     "tsx": "^4.20.5"
   },
   "scripts": {
@@ -40,6 +39,7 @@
     "@types/node-fetch": "^2.6.13",
     "@types/pg": "^8.15.5",
     "nodemon": "^3.1.10",
+    "prisma": "6.3.1",
     "rimraf": "^5.0.0",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",

@@ -1,6 +1,6 @@
 // controllers/trips.ts
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, User } from "@prisma/client";
 import { del, head, put } from "@vercel/blob";
 
 const prisma = new PrismaClient();
@@ -229,7 +229,7 @@ export async function updateTrip(req: Request, res: Response) {
     });
     const newAttendees = await prisma.tripAttendee.createMany({
       data: attendees.map((attendee: string) => ({
-        userId: users.find((user) => user.email === attendee)?.id || "",
+        userId: users.find((user: User) => user.email === attendee)?.id || "",
         tripId: trip.id,
       })),
     });

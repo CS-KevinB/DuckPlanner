@@ -3,6 +3,7 @@ import { useSession } from '@/lib/auth-client'
 import { useEffect, useState } from 'react'
 import { AddEventDropdown } from '@/components/planner/addEvent'
 import { AddFlightDialog, Flight } from '@/components/planner/addFlight'
+import { AddActivityDialog, Activity } from '@/components/planner/addActivity'
 
 import {
   Select,
@@ -40,7 +41,7 @@ interface PlannerEvent {
   title: string
   time: string
   location?: string
-  details?: Flight
+  details?: Flight | Activity
 }
 
 export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
@@ -67,6 +68,8 @@ function PlannerPage() {
   const [loading, setLoading] = useState(true)
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
   const [editingFlight, setEditingFlight] = useState<Flight | null>(null)
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null)
+  const [currentEventId, setCurrentEventId] = useState<string>('')
 
   useEffect(() => {
     async function loadTripsAndFlights() {
@@ -129,10 +132,52 @@ function PlannerPage() {
 
   const handleEditFlight = (event: PlannerEvent) => {
     if (!event.details) return
-    setEditingFlight(event.details)
-    const dep = new Date(event.details.departureTime || event.time)
+    setEditingFlight(event.details as Flight)
+    const dep = new Date((event.details as Flight).departureTime || event.time)
     setActiveDay(formatDateKey(dep))
     setOpenForm('flight')
+  }
+
+  const handleActivityAdded = (activity: Activity) => {
+    const newEvent = eventFromActivity(
+      activity,
+      activeDay || selectedTrip?.startDate || '',
+    )
+    setEvents((prev) => sortEvents([...prev, newEvent]))
+  }
+
+  const handleActivityUpdated = (updated: Activity) => {
+    setEvents((prev) => {
+      const others = prev.filter((ev) => ev.details?.id !== updated.id)
+      const replacement = eventFromActivity(
+        updated,
+        activeDay || selectedTrip?.startDate || '',
+      )
+      return sortEvents([...others, replacement])
+    })
+    setEditingActivity(null)
+  }
+
+  const handleDeleteActivity = async (activityId: string) => {
+    try {
+      const res = await fetch(`/api/activities/${activityId}`, {
+        method: 'DELETE',
+      })
+
+      if (res.ok) {
+        setEvents((prev) => prev.filter((ev) => ev.id !== activityId))
+      }
+    } catch (error) {
+      console.error('Error deleting activity:', error)
+    }
+  }
+
+  const handleEditActivity = (event: PlannerEvent) => {
+    if (!event.details || event.type !== 'activity') return
+    setEditingActivity(event.details as Activity)
+    setCurrentEventId((event.details as Activity).eventId)
+    setActiveDay(formatDateKey(new Date(event.time)))
+    setOpenForm('activity')
   }
 
   if (loading || !selectedTrip) {
@@ -213,6 +258,9 @@ function PlannerPage() {
                 <AddEventDropdown
                   onSelect={(type) => {
                     setActiveDay(key)
+                    if (type === 'activity') {
+                      setCurrentEventId('temp-event-id')
+                    }
                     setOpenForm(type)
                   }}
                 />
@@ -229,7 +277,11 @@ function PlannerPage() {
                 {dayEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="p-4 border rounded-lg bg-blue-50 border-blue-100 hover:bg-blue-100 transition-colors"
+                    className={`p-4 border rounded-lg transition-colors ${
+                      ev.type === 'activity'
+                        ? 'bg-purple-50 border-purple-100 hover:bg-purple-100'
+                        : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
+                    }`}
                   >
                     <div className="flex items-center gap-3">
                       <button
@@ -259,16 +311,40 @@ function PlannerPage() {
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleEditFlight(ev)}
-                          className="p-2 hover:bg-blue-200 rounded-md transition-colors"
-                          title="Edit flight"
+                          onClick={() => {
+                            if (ev.type === 'flight') {
+                              handleEditFlight(ev)
+                            } else if (ev.type === 'activity') {
+                              handleEditActivity(ev)
+                            }
+                          }}
+                          className={`p-2 rounded-md transition-colors ${
+                            ev.type === 'activity'
+                              ? 'hover:bg-purple-200'
+                              : 'hover:bg-blue-200'
+                          }`}
+                          title={
+                            ev.type === 'flight'
+                              ? 'Edit flight'
+                              : 'Edit activity'
+                          }
                         >
                           <Edit2 className="w-4 h-4 text-gray-600" />
                         </button>
                         <button
-                          onClick={() => handleDeleteFlight(ev.id)}
+                          onClick={() => {
+                            if (ev.type === 'flight') {
+                              handleDeleteFlight(ev.id)
+                            } else if (ev.type === 'activity') {
+                              handleDeleteActivity(ev.id)
+                            }
+                          }}
                           className="p-2 hover:bg-red-100 rounded-md transition-colors"
-                          title="Delete flight"
+                          title={
+                            ev.type === 'flight'
+                              ? 'Delete flight'
+                              : 'Delete activity'
+                          }
                         >
                           <Trash2 className="w-4 h-4 text-red-600" />
                         </button>
@@ -276,30 +352,76 @@ function PlannerPage() {
                     </div>
 
                     {expandedEvent === ev.id && ev.details && (
-                      <div className="mt-3 pt-3 border-t border-blue-200 ml-11 space-y-2 text-sm">
-                        {ev.details.flightNumber && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Flight Number:</span>{' '}
-                            {ev.details.flightNumber}
-                          </p>
+                      <div
+                        className={`mt-3 pt-3 border-t ml-11 space-y-2 text-sm ${
+                          ev.type === 'activity'
+                            ? 'border-purple-200'
+                            : 'border-blue-200'
+                        }`}
+                      >
+                        {ev.type === 'flight' && (
+                          <>
+                            {(ev.details as Flight).flightNumber && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">
+                                  Flight Number:
+                                </span>{' '}
+                                {(ev.details as Flight).flightNumber}
+                              </p>
+                            )}
+                            {(ev.details as Flight).seatNumber && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">Seat:</span>{' '}
+                                {(ev.details as Flight).seatNumber}
+                              </p>
+                            )}
+                            {(ev.details as Flight).departureTime && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">Departure:</span>{' '}
+                                {formatFullDateTime(
+                                  (ev.details as Flight).departureTime,
+                                )}
+                              </p>
+                            )}
+                            {(ev.details as Flight).arrivalTime && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">Arrival:</span>{' '}
+                                {formatFullDateTime(
+                                  (ev.details as Flight).arrivalTime!,
+                                )}
+                              </p>
+                            )}
+                          </>
                         )}
-                        {ev.details.seatNumber && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Seat:</span>{' '}
-                            {ev.details.seatNumber}
-                          </p>
-                        )}
-                        {ev.details.departureTime && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Departure:</span>{' '}
-                            {formatFullDateTime(ev.details.departureTime)}
-                          </p>
-                        )}
-                        {ev.details.arrivalTime && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Arrival:</span>{' '}
-                            {formatFullDateTime(ev.details.arrivalTime)}
-                          </p>
+                        {ev.type === 'activity' && (
+                          <>
+                            <p className="text-gray-700">
+                              <span className="font-medium">Activity:</span>{' '}
+                              {(ev.details as Activity).name}
+                            </p>
+                            {(ev.details as Activity).startTime && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">Start:</span>{' '}
+                                {formatFullDateTime(
+                                  (ev.details as Activity).startTime!,
+                                )}
+                              </p>
+                            )}
+                            {(ev.details as Activity).endTime && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">End:</span>{' '}
+                                {formatFullDateTime(
+                                  (ev.details as Activity).endTime!,
+                                )}
+                              </p>
+                            )}
+                            {(ev.details as Activity).notes && (
+                              <p className="text-gray-700">
+                                <span className="font-medium">Notes:</span>{' '}
+                                {(ev.details as Activity).notes}
+                              </p>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
@@ -324,6 +446,21 @@ function PlannerPage() {
         onAdd={handleFlightAdded}
         editingFlight={editingFlight}
         onUpdate={handleFlightUpdated}
+      />
+
+      <AddActivityDialog
+        open={openForm === 'activity'}
+        onOpenChange={(open) => {
+          if (!open) setEditingActivity(null)
+          setOpenForm(open ? 'activity' : 'none')
+        }}
+        defaultDate={
+          activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
+        }
+        eventId={currentEventId}
+        onAdd={handleActivityAdded}
+        editingActivity={editingActivity}
+        onUpdate={handleActivityUpdated}
       />
 
       <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">
@@ -419,6 +556,25 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
   }
 
   return plannerEvents
+}
+
+function eventFromActivity(activity: Activity, dateKey: string): PlannerEvent {
+  // Use startTime if available, otherwise default to noon on the selected day
+  const date = activity.startTime
+    ? new Date(activity.startTime)
+    : new Date(dateKey)
+  if (!activity.startTime) {
+    date.setHours(12, 0, 0, 0)
+  }
+
+  return {
+    id: activity.id!,
+    type: 'activity',
+    title: activity.name,
+    time: date.toISOString(),
+    location: undefined,
+    details: activity,
+  }
 }
 
 function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {

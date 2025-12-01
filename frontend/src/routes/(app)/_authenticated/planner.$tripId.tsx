@@ -139,10 +139,37 @@ function PlannerPage() {
     setEditingFlight(null)
   }
 
-  const handleDeleteFlight = (eventId: string) => {
+  const handleDeleteFlight = async (eventId: string) => {
     const flightId = eventId.replace('-landing', '')
 
-    setEvents((prev) => prev.filter((ev) => ev.details?.id !== flightId))
+    try {
+      const res = await fetch(`/api/flights/${flightId}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete flight')
+
+      // Refetch all flights and activities for this trip
+      if (!selectedTrip) return
+      const flightsRes = await fetch(`/api/flights/trip/${selectedTrip.id}`)
+      const flights: Flight[] = flightsRes.ok ? await flightsRes.json() : []
+
+      const activitiesRes = await fetch(
+        `/api/activities/trip/${selectedTrip.id}`,
+      )
+      const activities: Activity[] = activitiesRes.ok
+        ? await activitiesRes.json()
+        : []
+
+      const flightEvents = flights.flatMap(eventsFromFlight)
+      const activityEvents = activities.map((activity) =>
+        eventFromActivity(
+          activity,
+          activity.startTime || selectedTrip.startDate,
+        ),
+      )
+
+      setEvents(sortEvents([...flightEvents, ...activityEvents]))
+    } catch (error) {
+      console.error('Error deleting flight:', error)
+    }
 
     if (editingFlight && editingFlight.id === flightId) {
       setEditingFlight(null)

@@ -86,7 +86,6 @@ function PlannerPage() {
         setSelectedTrip(match || null)
 
         if (tripId) {
-          // Fetch flights
           const flightsRes = await fetch(`/api/flights/trip/${tripId}`)
           let flightEvents: PlannerEvent[] = []
           if (flightsRes.ok) {
@@ -96,7 +95,6 @@ function PlannerPage() {
             })
           }
 
-          // Fetch activities
           const activitiesRes = await fetch(`/api/activities/trip/${tripId}`)
           let activityEvents: PlannerEvent[] = []
           if (activitiesRes.ok) {
@@ -146,7 +144,6 @@ function PlannerPage() {
       const res = await fetch(`/api/flights/${flightId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete flight')
 
-      // Refetch all flights and activities for this trip
       if (!selectedTrip) return
       const flightsRes = await fetch(`/api/flights/trip/${selectedTrip.id}`)
       const flights: Flight[] = flightsRes.ok ? await flightsRes.json() : []
@@ -604,7 +601,6 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
 }
 
 function eventFromActivity(activity: Activity, dateKey: string): PlannerEvent {
-  // Use startTime if available, otherwise default to noon on the selected day
   const date = activity.startTime
     ? new Date(activity.startTime)
     : new Date(dateKey)

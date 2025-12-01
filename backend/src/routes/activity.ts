@@ -1,4 +1,3 @@
-// backend/src/routes/activity.ts
 import { Router } from "express";
 import {
   getActivitiesByTrip,

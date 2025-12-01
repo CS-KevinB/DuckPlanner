@@ -1,7 +1,8 @@
 // controllers/trips.ts
 import { Request, Response } from "express";
-import { PrismaClient, User } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { del, head, put } from "@vercel/blob";
+import { User } from "../lib/types.js";
 
 const prisma = new PrismaClient();
 

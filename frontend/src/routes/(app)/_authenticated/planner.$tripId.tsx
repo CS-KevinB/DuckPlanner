@@ -86,15 +86,34 @@ function PlannerPage() {
         setSelectedTrip(match || null)
 
         if (tripId) {
+          // Fetch flights
           const flightsRes = await fetch(`/api/flights/trip/${tripId}`)
+          let flightEvents: PlannerEvent[] = []
           if (flightsRes.ok) {
             const flights: Flight[] = await flightsRes.json()
-            const flightEvents: PlannerEvent[] = []
             flights.forEach((flight) => {
               flightEvents.push(...eventsFromFlight(flight))
             })
-            setEvents(flightEvents)
           }
+
+          // Fetch activities
+          const activitiesRes = await fetch(`/api/activities/trip/${tripId}`)
+          let activityEvents: PlannerEvent[] = []
+          if (activitiesRes.ok) {
+            const activities: Activity[] = await activitiesRes.json()
+            activities.forEach((activity) => {
+              activityEvents.push(
+                eventFromActivity(
+                  activity,
+                  activity.startTime ||
+                    selectedTrip?.startDate ||
+                    new Date().toISOString(),
+                ),
+              )
+            })
+          }
+
+          setEvents(sortEvents([...flightEvents, ...activityEvents]))
         }
       } catch (error) {
         console.error('Error loading trips and flights:', error)
@@ -175,7 +194,6 @@ function PlannerPage() {
   const handleEditActivity = (event: PlannerEvent) => {
     if (!event.details || event.type !== 'activity') return
     setEditingActivity(event.details as Activity)
-    setCurrentEventId((event.details as Activity).eventId)
     setActiveDay(formatDateKey(new Date(event.time)))
     setOpenForm('activity')
   }
@@ -457,7 +475,7 @@ function PlannerPage() {
         defaultDate={
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
-        eventId={currentEventId}
+        tripId={selectedTrip.id}
         onAdd={handleActivityAdded}
         editingActivity={editingActivity}
         onUpdate={handleActivityUpdated}

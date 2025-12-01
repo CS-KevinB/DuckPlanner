@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 
 export interface Activity {
   id?: string
-  eventId: string
+  tripId: string
   name: string
   startTime?: string | null
   endTime?: string | null
@@ -34,7 +34,7 @@ interface AddActivityDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultDate: Date
-  eventId: string
+  tripId: string
   onAdd: (activity: Activity) => void
   editingActivity?: Activity | null
   onUpdate?: (activity: Activity) => void
@@ -44,7 +44,7 @@ export function AddActivityDialog({
   open,
   onOpenChange,
   defaultDate,
-  eventId,
+  tripId,
   onAdd,
   editingActivity,
   onUpdate,
@@ -57,7 +57,6 @@ export function AddActivityDialog({
   const [notes, setNotes] = React.useState('')
   const [saving, setSaving] = React.useState(false)
 
-  // when dialog opens, populate fields
   React.useEffect(() => {
     if (!open) return
 
@@ -100,7 +99,7 @@ export function AddActivityDialog({
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            eventId: editingActivity.eventId,
+            tripId: editingActivity.tripId,
             name: name.trim(),
             startTime: startTimeIso,
             endTime: endTimeIso,
@@ -120,7 +119,7 @@ export function AddActivityDialog({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            eventId,
+            tripId,
             name: name.trim(),
             startTime: startTimeIso,
             endTime: endTimeIso,

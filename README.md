@@ -83,7 +83,7 @@ ESLint and Prettier are set up to run automatically as pre-commit hooks with Hus
 
 # Contributing
 
-When you are ready to contribute, you can create a pull request
+When you are ready to contribute, you can create a pull request.
 
 # Deployment
 
@@ -97,6 +97,6 @@ vercel --prod
 
 - Kinsey Williams - kinseyaw@email.sc.edu
 - Risha Patel - rishap@email.sc.edu
-- Kevin Buie - buiek@email.sc.edu / 2kevinbe@gmail.com
+- Kevin Buie - buiek@email.sc.edu
 - Carson Sessoms - sessomsc@email.sc.edu
 - Christian Ruff- cr67@email.sc.edu

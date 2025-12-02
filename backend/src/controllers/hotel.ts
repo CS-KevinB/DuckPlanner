@@ -31,9 +31,29 @@ export async function getHotelsByTrip(req: Request, res: Response) {
 
 // POST /api/hotels
 export async function createHotel(req: Request, res: Response) {
-  const { tripId, checkIn, checkOut, address, roomNumber } = req.body;
+  const {
+    tripId,
+    checkIn,
+    checkOut,
+    checkInDate,
+    checkOutDate,
+    address,
+    roomNumber,
+  } = req.body as any;
 
-  if (!tripId || !checkIn || !checkOut || !address) {
+  const checkInValue: string | undefined = checkIn ?? checkInDate;
+  const checkOutValue: string | undefined = checkOut ?? checkOutDate;
+
+  if (
+    typeof tripId !== "string" ||
+    tripId.trim() === "" ||
+    typeof checkInValue !== "string" ||
+    checkInValue.trim() === "" ||
+    typeof checkOutValue !== "string" ||
+    checkOutValue.trim() === "" ||
+    typeof address !== "string" ||
+    address.trim() === ""
+  ) {
     console.error("createHotel: missing required fields", req.body);
     res.status(400).json({
       error: "tripId, checkIn, checkOut, and address are required",
@@ -45,8 +65,8 @@ export async function createHotel(req: Request, res: Response) {
     const hotel = await prisma.hotel.create({
       data: {
         tripId,
-        checkIn: new Date(checkIn), // frontend sends "YYYY-MM-DD"
-        checkOut: new Date(checkOut),
+        checkIn: new Date(checkInValue),
+        checkOut: new Date(checkOutValue),
         address,
         roomNumber: roomNumber ?? null,
       } as any,
@@ -62,7 +82,16 @@ export async function createHotel(req: Request, res: Response) {
 // PUT /api/hotels/:hotelId
 export async function updateHotel(req: Request, res: Response) {
   const hotelId = req.params.hotelId;
-  const { tripId, checkIn, checkOut, address, roomNumber } = req.body;
+
+  const {
+    tripId,
+    checkIn,
+    checkOut,
+    checkInDate,
+    checkOutDate,
+    address,
+    roomNumber,
+  } = req.body as any;
 
   if (!hotelId) {
     console.error("updateHotel: missing hotelId in request params", req.params);
@@ -73,10 +102,18 @@ export async function updateHotel(req: Request, res: Response) {
   try {
     const data: any = {};
 
-    if (tripId !== undefined) data.tripId = tripId;
-    if (checkIn) data.checkIn = new Date(checkIn);
-    if (checkOut) data.checkOut = new Date(checkOut);
-    if (address !== undefined) data.address = address;
+    if (typeof tripId === "string") data.tripId = tripId;
+
+    const checkInValue: string | undefined = checkIn ?? checkInDate;
+    const checkOutValue: string | undefined = checkOut ?? checkOutDate;
+
+    if (typeof checkInValue === "string" && checkInValue.trim() !== "") {
+      data.checkIn = new Date(checkInValue);
+    }
+    if (typeof checkOutValue === "string" && checkOutValue.trim() !== "") {
+      data.checkOut = new Date(checkOutValue);
+    }
+    if (typeof address === "string") data.address = address;
     if (roomNumber !== undefined) data.roomNumber = roomNumber;
 
     const hotel = await prisma.hotel.update({

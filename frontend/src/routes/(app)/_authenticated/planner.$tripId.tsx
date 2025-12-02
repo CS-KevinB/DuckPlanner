@@ -1,11 +1,9 @@
-// frontend/src/routes/(app)/_authenticated/planner.$tripId.tsx
-
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { useEffect, useState } from 'react'
 import { AddEventDropdown } from '@/components/planner/addEvent'
 import { AddFlightDialog, Flight } from '@/components/planner/addFlight'
-import { AddHotelDialog, Hotel } from '@/components/planner/addHotel'
+import { AddHotelDialog } from '@/components/planner/addHotel'
 
 import {
   Select,
@@ -35,6 +33,14 @@ interface Trip {
   startDate: string
   endDate: string
   image?: string
+}
+interface Hotel {
+  id?: string
+  tripId: string
+  checkIn: string
+  checkOut: string
+  address: string
+  roomNumber?: string | null
 }
 
 interface PlannerEvent {
@@ -70,9 +76,11 @@ function PlannerPage() {
   const [loading, setLoading] = useState(true)
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
   const [editingFlight, setEditingFlight] = useState<Flight | null>(null)
+  const [editingHotel, setEditingHotel] = useState<Hotel | null>(null)
 
+  // Load trips + flights + hotels for this trip
   useEffect(() => {
-    async function loadTripsAndFlights() {
+    async function loadTripsFlightsHotels() {
       if (!user) return
 
       try {
@@ -86,24 +94,37 @@ function PlannerPage() {
         setSelectedTrip(match || null)
 
         if (tripId) {
-          const flightsRes = await fetch(`/api/flights/trip/${tripId}`)
+          const [flightsRes, hotelsRes] = await Promise.all([
+            fetch(`/api/flights/trip/${tripId}`),
+            fetch(`/api/hotels/trip/${tripId}`),
+          ])
+
+          const allEvents: PlannerEvent[] = []
+
           if (flightsRes.ok) {
             const flights: Flight[] = await flightsRes.json()
-            const flightEvents: PlannerEvent[] = []
             flights.forEach((flight) => {
-              flightEvents.push(...eventsFromFlight(flight))
+              allEvents.push(...eventsFromFlight(flight))
             })
-            setEvents(flightEvents)
           }
+
+          if (hotelsRes.ok) {
+            const hotels: Hotel[] = await hotelsRes.json()
+            hotels.forEach((hotel) => {
+              allEvents.push(...eventsFromHotel(hotel))
+            })
+          }
+
+          setEvents(sortEvents(allEvents))
         }
       } catch (error) {
-        console.error('Error loading trips and flights:', error)
+        console.error('Error loading trips, flights, hotels:', error)
       } finally {
         setLoading(false)
       }
     }
 
-    loadTripsAndFlights()
+    loadTripsFlightsHotels()
   }, [user, tripId])
 
   const handleFlightAdded = (flight: Flight) => {
@@ -128,6 +149,10 @@ function PlannerPage() {
     if (editingFlight && editingFlight.id === flightId) {
       setEditingFlight(null)
     }
+
+    fetch(`/api/flights/${flightId}`, {
+      method: 'DELETE',
+    }).catch((err) => console.error('Failed to delete flight', err))
   }
 
   const handleEditFlight = (event: PlannerEvent) => {
@@ -145,26 +170,44 @@ function PlannerPage() {
       console.warn('Hotel is missing id:', hotel)
       return
     }
+    const newEvents = eventsFromHotel(hotel)
+    setEvents((prev) => sortEvents([...prev, ...newEvents]))
+  }
 
-    const checkInEvent: PlannerEvent = {
-      id: hotel.id,
-      type: 'hotel',
-      title: 'Check-in - Hotel',
-      time: hotel.checkIn,
-      location: hotel.address,
-      details: hotel,
+  const handleHotelUpdated = (updated: Hotel) => {
+    setEvents((prev) => {
+      const others = prev.filter(
+        (ev) => ev.type !== 'hotel' || ev.details?.id !== updated.id,
+      )
+      const replacement = eventsFromHotel(updated)
+      return sortEvents([...others, ...replacement])
+    })
+    setEditingHotel(null)
+  }
+
+  const handleDeleteHotel = (eventId: string) => {
+    const hotelId = eventId.replace('-checkout', '')
+
+    setEvents((prev) =>
+      prev.filter((ev) => ev.type !== 'hotel' || ev.details?.id !== hotelId),
+    )
+
+    if (editingHotel && editingHotel.id === hotelId) {
+      setEditingHotel(null)
     }
 
-    const checkOutEvent: PlannerEvent = {
-      id: `${hotel.id}-checkout`,
-      type: 'hotel',
-      title: 'Check-out - Hotel',
-      time: hotel.checkOut,
-      location: hotel.address,
-      details: hotel,
-    }
+    fetch(`/api/hotels/${hotelId}`, {
+      method: 'DELETE',
+    }).catch((err) => console.error('Failed to delete hotel', err))
+  }
 
-    setEvents((prev) => sortEvents([...prev, checkInEvent, checkOutEvent]))
+  const handleEditHotel = (event: PlannerEvent) => {
+    if (event.type !== 'hotel' || !event.details) return
+    const hotel = event.details as Hotel
+    setEditingHotel(hotel)
+    const checkInDate = new Date(hotel.checkIn)
+    setActiveDay(formatDateKey(checkInDate))
+    setOpenForm('hotel')
   }
 
   if (loading || !selectedTrip) {
@@ -293,12 +336,10 @@ function PlannerPage() {
                           </p>
                           <p className="text-sm text-gray-600">
                             {formatTime(ev.time)}
-                            {/* For flights/activity we show location inline; for hotels we show it in the expanded panel */}
                             {!isHotel && ev.location ? ` • ${ev.location}` : ''}
                           </p>
                         </div>
 
-                        {/* Right-side actions: currently only flights have edit/delete wired */}
                         {ev.type === 'flight' && (
                           <div className="flex items-center gap-2">
                             <button
@@ -317,9 +358,26 @@ function PlannerPage() {
                             </button>
                           </div>
                         )}
-                      </div>
 
-                      {/* Flight details panel */}
+                        {ev.type === 'hotel' && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditHotel(ev)}
+                              className="p-2 hover:bg-green-200 rounded-md transition-colors"
+                              title="Edit hotel"
+                            >
+                              <Edit2 className="w-4 h-4 text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteHotel(ev.id)}
+                              className="p-2 hover:bg-red-100 rounded-md transition-colors"
+                              title="Delete hotel"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       {expandedEvent === ev.id &&
                         ev.type === 'flight' &&
                         ev.details && (
@@ -359,7 +417,6 @@ function PlannerPage() {
                           </div>
                         )}
 
-                      {/* Hotel details panel (address + room) */}
                       {expandedEvent === ev.id &&
                         ev.type === 'hotel' &&
                         ev.details &&
@@ -403,12 +460,17 @@ function PlannerPage() {
 
       <AddHotelDialog
         open={openForm === 'hotel'}
-        onOpenChange={(open) => setOpenForm(open ? 'hotel' : 'none')}
+        onOpenChange={(open) => {
+          if (!open) setEditingHotel(null)
+          setOpenForm(open ? 'hotel' : 'none')
+        }}
         tripId={selectedTrip.id}
         defaultDate={
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         onAdd={handleHotelAdded}
+        editingHotel={editingHotel}
+        onUpdate={handleHotelUpdated}
       />
 
       <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">
@@ -504,6 +566,27 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
   }
 
   return plannerEvents
+}
+
+function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
+  return [
+    {
+      id: hotel.id!,
+      type: 'hotel',
+      title: 'Check-in - Hotel',
+      time: hotel.checkIn,
+      location: hotel.address,
+      details: hotel,
+    },
+    {
+      id: `${hotel.id}-checkout`,
+      type: 'hotel',
+      title: 'Check-out - Hotel',
+      time: hotel.checkOut,
+      location: hotel.address,
+      details: hotel,
+    },
+  ]
 }
 
 function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {

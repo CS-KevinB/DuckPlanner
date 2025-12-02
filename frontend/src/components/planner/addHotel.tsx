@@ -2,7 +2,6 @@ import * as React from 'react'
 import { useState, useEffect } from 'react'
 
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,8 +9,8 @@ import { Label } from '@/components/ui/label'
 export interface Hotel {
   id?: string
   tripId: string
-  checkIn: string
-  checkOut: string
+  checkIn: string // YYYY-MM-DD
+  checkOut: string // YYYY-MM-DD
   address: string
   roomNumber?: string | null
 }
@@ -22,6 +21,8 @@ interface AddHotelDialogProps {
   tripId: string
   defaultDate: Date
   onAdd: (hotel: Hotel) => void
+  editingHotel?: Hotel | null
+  onUpdate?: (hotel: Hotel) => void
 }
 
 export function AddHotelDialog({
@@ -30,52 +31,84 @@ export function AddHotelDialog({
   tripId,
   defaultDate,
   onAdd,
+  editingHotel,
+  onUpdate,
 }: AddHotelDialogProps) {
-  const initialDate = defaultDate.toISOString().slice(0, 10)
+  const isEditing = !!editingHotel
 
-  const [checkIn, setCheckIn] = useState(initialDate)
-  const [checkOut, setCheckOut] = useState(initialDate)
+  const [checkIn, setCheckIn] = useState('')
+  const [checkOut, setCheckOut] = useState('')
   const [address, setAddress] = useState('')
   const [roomNumber, setRoomNumber] = useState('')
+  const [saving, setSaving] = useState(false)
 
+  // Reset / populate when dialog opens
   useEffect(() => {
-    if (open) {
+    if (!open) return
+
+    if (isEditing && editingHotel) {
+      setCheckIn(editingHotel.checkIn.slice(0, 10))
+      setCheckOut(editingHotel.checkOut.slice(0, 10))
+      setAddress(editingHotel.address)
+      setRoomNumber(editingHotel.roomNumber ?? '')
+    } else {
       const dateStr = defaultDate.toISOString().slice(0, 10)
       setCheckIn(dateStr)
       setCheckOut(dateStr)
       setAddress('')
       setRoomNumber('')
     }
-  }, [open, defaultDate])
+  }, [open, isEditing, editingHotel, defaultDate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const hotelToSend: Hotel = {
-      tripId,
+    const payload: Hotel = {
+      tripId: isEditing && editingHotel ? editingHotel.tripId : tripId,
       checkIn,
       checkOut,
       address,
       roomNumber: roomNumber || null,
     }
 
+    setSaving(true)
     try {
-      const res = await fetch('/api/hotels', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(hotelToSend),
-      })
+      if (isEditing && editingHotel && onUpdate) {
+        // PUT /api/hotels/:id
+        const res = await fetch(`/api/hotels/${editingHotel.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
 
-      if (!res.ok) {
-        console.error('Failed to create hotel')
-        return
+        if (!res.ok) {
+          console.error('Failed to update hotel', await res.text())
+        } else {
+          const updated: Hotel = await res.json()
+          onUpdate(updated)
+        }
+      } else {
+        // POST /api/hotels
+        const res = await fetch('/api/hotels', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+
+        if (!res.ok) {
+          console.error('Failed to create hotel', await res.text())
+          return
+        }
+
+        const created: Hotel = await res.json()
+        onAdd(created)
       }
 
-      const savedHotel = await res.json()
-      onAdd(savedHotel)
       onOpenChange(false)
     } catch (err) {
       console.error('Error saving hotel:', err)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -134,7 +167,15 @@ export function AddHotelDialog({
             <Button type="button" variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
-            <Button type="submit">Add hotel</Button>
+            <Button type="submit" disabled={saving}>
+              {saving
+                ? isEditing
+                  ? 'Saving…'
+                  : 'Adding…'
+                : isEditing
+                  ? 'Save changes'
+                  : 'Add hotel'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

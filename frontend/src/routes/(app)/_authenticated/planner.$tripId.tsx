@@ -1,8 +1,11 @@
+// frontend/src/routes/(app)/_authenticated/planner.$tripId.tsx
+
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { useEffect, useState } from 'react'
 import { AddEventDropdown } from '@/components/planner/addEvent'
 import { AddFlightDialog, Flight } from '@/components/planner/addFlight'
+import { AddHotelDialog, Hotel } from '@/components/planner/addHotel'
 
 import {
   Select,
@@ -16,7 +19,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import {
   Calendar,
   Clock,
-  Hotel,
+  Hotel as HotelIcon,
   MapPin,
   Plane,
   Edit2,
@@ -40,7 +43,7 @@ interface PlannerEvent {
   title: string
   time: string
   location?: string
-  details?: Flight
+  details?: Flight | Hotel
 }
 
 export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
@@ -128,11 +131,40 @@ function PlannerPage() {
   }
 
   const handleEditFlight = (event: PlannerEvent) => {
-    if (!event.details) return
-    setEditingFlight(event.details)
-    const dep = new Date(event.details.departureTime || event.time)
+    if (event.type !== 'flight' || !event.details) return
+    const flight = event.details as Flight
+    setEditingFlight(flight)
+    const dep = new Date(flight.departureTime || event.time)
     setActiveDay(formatDateKey(dep))
     setOpenForm('flight')
+  }
+
+  // when a hotel is created from AddHotelDialog
+  const handleHotelAdded = (hotel: Hotel) => {
+    if (!hotel.id) {
+      console.warn('Hotel is missing id:', hotel)
+      return
+    }
+
+    const checkInEvent: PlannerEvent = {
+      id: hotel.id,
+      type: 'hotel',
+      title: 'Check-in - Hotel',
+      time: hotel.checkIn,
+      location: hotel.address,
+      details: hotel,
+    }
+
+    const checkOutEvent: PlannerEvent = {
+      id: `${hotel.id}-checkout`,
+      type: 'hotel',
+      title: 'Check-out - Hotel',
+      time: hotel.checkOut,
+      location: hotel.address,
+      details: hotel,
+    }
+
+    setEvents((prev) => sortEvents([...prev, checkInEvent, checkOutEvent]))
   }
 
   if (loading || !selectedTrip) {
@@ -156,7 +188,7 @@ function PlannerPage() {
       case 'flight':
         return <Plane className="w-4 h-4 text-blue-600" />
       case 'hotel':
-        return <Hotel className="w-4 h-4 text-green-600" />
+        return <HotelIcon className="w-4 h-4 text-green-600" />
       case 'activity':
         return <MapPin className="w-4 h-4 text-purple-600" />
       default:
@@ -226,85 +258,128 @@ function PlannerPage() {
                   </div>
                 )}
 
-                {dayEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="p-4 border rounded-lg bg-blue-50 border-blue-100 hover:bg-blue-100 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() =>
-                          setExpandedEvent(
-                            expandedEvent === ev.id ? null : ev.id,
-                          )
-                        }
-                        className="text-gray-500 hover:text-gray-700"
-                      >
-                        <ChevronRight
-                          className={`w-5 h-5 transition-transform ${
-                            expandedEvent === ev.id ? 'rotate-90' : ''
-                          }`}
-                        />
-                      </button>
+                {dayEvents.map((ev) => {
+                  const isHotel = ev.type === 'hotel'
+                  const cardColorClasses = isHotel
+                    ? 'bg-green-50 border-green-100 hover:bg-green-100'
+                    : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
 
-                      {getIcon(ev.type)}
+                  return (
+                    <div
+                      key={ev.id}
+                      className={`p-4 border rounded-lg transition-colors ${cardColorClasses}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() =>
+                            setExpandedEvent(
+                              expandedEvent === ev.id ? null : ev.id,
+                            )
+                          }
+                          className="text-gray-500 hover:text-gray-700"
+                        >
+                          <ChevronRight
+                            className={`w-5 h-5 transition-transform ${
+                              expandedEvent === ev.id ? 'rotate-90' : ''
+                            }`}
+                          />
+                        </button>
 
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900">{ev.title}</p>
-                        <p className="text-sm text-gray-600">
-                          {formatTime(ev.time)}
-                          {ev.location ? ` • ${ev.location}` : ''}
-                        </p>
+                        {getIcon(ev.type)}
+
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">
+                            {ev.title}
+                          </p>
+                          <p className="text-sm text-gray-600">
+                            {formatTime(ev.time)}
+                            {/* For flights/activity we show location inline; for hotels we show it in the expanded panel */}
+                            {!isHotel && ev.location ? ` • ${ev.location}` : ''}
+                          </p>
+                        </div>
+
+                        {/* Right-side actions: currently only flights have edit/delete wired */}
+                        {ev.type === 'flight' && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditFlight(ev)}
+                              className="p-2 hover:bg-blue-200 rounded-md transition-colors"
+                              title="Edit flight"
+                            >
+                              <Edit2 className="w-4 h-4 text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteFlight(ev.id)}
+                              className="p-2 hover:bg-red-100 rounded-md transition-colors"
+                              title="Delete flight"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleEditFlight(ev)}
-                          className="p-2 hover:bg-blue-200 rounded-md transition-colors"
-                          title="Edit flight"
-                        >
-                          <Edit2 className="w-4 h-4 text-gray-600" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteFlight(ev.id)}
-                          className="p-2 hover:bg-red-100 rounded-md transition-colors"
-                          title="Delete flight"
-                        >
-                          <Trash2 className="w-4 h-4 text-red-600" />
-                        </button>
-                      </div>
+                      {/* Flight details panel */}
+                      {expandedEvent === ev.id &&
+                        ev.type === 'flight' &&
+                        ev.details && (
+                          <div className="mt-3 pt-3 border-t border-blue-200 ml-11 space-y-2 text-sm">
+                            {'flightNumber' in ev.details &&
+                              ev.details.flightNumber && (
+                                <p className="text-gray-700">
+                                  <span className="font-medium">
+                                    Flight Number:
+                                  </span>{' '}
+                                  {ev.details.flightNumber}
+                                </p>
+                              )}
+                            {'seatNumber' in ev.details &&
+                              ev.details.seatNumber && (
+                                <p className="text-gray-700">
+                                  <span className="font-medium">Seat:</span>{' '}
+                                  {ev.details.seatNumber}
+                                </p>
+                              )}
+                            {'departureTime' in ev.details &&
+                              ev.details.departureTime && (
+                                <p className="text-gray-700">
+                                  <span className="font-medium">
+                                    Departure:
+                                  </span>{' '}
+                                  {formatFullDateTime(ev.details.departureTime)}
+                                </p>
+                              )}
+                            {'arrivalTime' in ev.details &&
+                              ev.details.arrivalTime && (
+                                <p className="text-gray-700">
+                                  <span className="font-medium">Arrival:</span>{' '}
+                                  {formatFullDateTime(ev.details.arrivalTime)}
+                                </p>
+                              )}
+                          </div>
+                        )}
+
+                      {/* Hotel details panel (address + room) */}
+                      {expandedEvent === ev.id &&
+                        ev.type === 'hotel' &&
+                        ev.details &&
+                        'address' in ev.details && (
+                          <div className="mt-3 pt-3 border-t border-green-200 ml-11 space-y-2 text-sm">
+                            <p className="text-gray-700">
+                              {ev.details.address}
+                            </p>
+                            {'roomNumber' in ev.details &&
+                              ev.details.roomNumber && (
+                                <p className="text-gray-700">
+                                  <span className="font-medium">Room:</span>{' '}
+                                  {ev.details.roomNumber}
+                                </p>
+                              )}
+                          </div>
+                        )}
                     </div>
-
-                    {expandedEvent === ev.id && ev.details && (
-                      <div className="mt-3 pt-3 border-t border-blue-200 ml-11 space-y-2 text-sm">
-                        {ev.details.flightNumber && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Flight Number:</span>{' '}
-                            {ev.details.flightNumber}
-                          </p>
-                        )}
-                        {ev.details.seatNumber && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Seat:</span>{' '}
-                            {ev.details.seatNumber}
-                          </p>
-                        )}
-                        {ev.details.departureTime && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Departure:</span>{' '}
-                            {formatFullDateTime(ev.details.departureTime)}
-                          </p>
-                        )}
-                        {ev.details.arrivalTime && (
-                          <p className="text-gray-700">
-                            <span className="font-medium">Arrival:</span>{' '}
-                            {formatFullDateTime(ev.details.arrivalTime)}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  )
+                })}
               </CardContent>
             </Card>
           )
@@ -324,6 +399,16 @@ function PlannerPage() {
         onAdd={handleFlightAdded}
         editingFlight={editingFlight}
         onUpdate={handleFlightUpdated}
+      />
+
+      <AddHotelDialog
+        open={openForm === 'hotel'}
+        onOpenChange={(open) => setOpenForm(open ? 'hotel' : 'none')}
+        tripId={selectedTrip.id}
+        defaultDate={
+          activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
+        }
+        onAdd={handleHotelAdded}
       />
 
       <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">

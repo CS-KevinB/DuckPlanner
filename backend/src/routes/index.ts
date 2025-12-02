@@ -4,6 +4,7 @@ import tripRouter from "./trips.js";
 import userRouter from "./users.js";
 import userPreferenceRouter from "./user-preferences.js";
 import flightRouter from "./flight.js";
+import hotelRouter from "./hotel.js";
 
 export default class Routes {
   constructor(app: Application) {
@@ -11,5 +12,6 @@ export default class Routes {
     app.use("/api/user-preferences", userPreferenceRouter);
     app.use("/api/trips", tripRouter);
     app.use("/api/flights", flightRouter);
+    app.use("/api/hotels", hotelRouter);
   }
 }

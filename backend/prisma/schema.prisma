@@ -95,6 +95,7 @@ model Trip {
   updatedAt  DateTime @default(now()) @updatedAt
   locationId String?
   flights    Flight[]
+  hotels     Hotel[]
   activities Activity[]
 
   @@map("trip")
@@ -124,10 +125,16 @@ enum EventType {
 }
 
 model Hotel {
-  id       String  @id @default(cuid())
-  eventId  String  @unique
-  roomType String?
-  roomNum  String?
+  id         String   @id @default(cuid())
+  tripId     String
+  trip       Trip     @relation(fields: [tripId], references: [id])
+  checkIn    DateTime
+  checkOut   DateTime
+  address    String
+  roomNumber String?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@map("hotel")
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { AddEventDropdown } from '@/components/planner/addEvent'
 import { AddFlightDialog, Flight } from '@/components/planner/addFlight'
 import { AddActivityDialog, Activity } from '@/components/planner/addActivity'
+import { AddHotelDialog, Hotel } from '@/components/planner/addHotel'
 
 import {
   Select,
@@ -17,7 +18,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import {
   Calendar,
   Clock,
-  Hotel,
+  Hotel as HotelIcon,
   MapPin,
   Plane,
   Edit2,
@@ -41,7 +42,7 @@ interface PlannerEvent {
   title: string
   time: string
   location?: string
-  details?: Flight | Activity
+  details?: Flight | Activity | Hotel
 }
 
 export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
@@ -60,7 +61,6 @@ function PlannerPage() {
   const [openForm, setOpenForm] = useState<
     'none' | 'event' | 'flight' | 'hotel' | 'activity'
   >('none')
-
   const [activeDay, setActiveDay] = useState<string | null>(null)
   const [trips, setTrips] = useState<Trip[]>([])
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
@@ -69,98 +69,107 @@ function PlannerPage() {
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
   const [editingFlight, setEditingFlight] = useState<Flight | null>(null)
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null)
+  const [editingHotel, setEditingHotel] = useState<Hotel | null>(null)
   const [currentEventId, setCurrentEventId] = useState<string>('')
 
   useEffect(() => {
-    async function loadTripsAndFlights() {
+    async function loadTripsFlightsHotelsActivities() {
       if (!user) return
-
       try {
         setLoading(true)
 
         const tripsRes = await fetch(`/api/trips/attendees/${user.id}`)
-        const tripsData = await tripsRes.json()
+        const tripsData: Trip[] = await tripsRes.json()
         setTrips(tripsData)
 
-        const match = tripsData.find((t: Trip) => t.id === tripId)
+        const match = tripsData.find((t) => t.id === tripId)
         setSelectedTrip(match || null)
 
         if (tripId) {
-          const flightsRes = await fetch(`/api/flights/trip/${tripId}`)
-          let flightEvents: PlannerEvent[] = []
+          const [flightsRes, hotelsRes, activitiesRes] = await Promise.all([
+            fetch(`/api/flights/trip/${tripId}`),
+            fetch(`/api/hotels/trip/${tripId}`),
+            fetch(`/api/activities/trip/${tripId}`),
+          ])
+
+          const allEvents: PlannerEvent[] = []
+
           if (flightsRes.ok) {
             const flights: Flight[] = await flightsRes.json()
-            flights.forEach((flight) => {
-              flightEvents.push(...eventsFromFlight(flight))
-            })
+            flights.forEach((flight) =>
+              allEvents.push(...eventsFromFlight(flight)),
+            )
           }
 
-          const activitiesRes = await fetch(`/api/activities/trip/${tripId}`)
-          let activityEvents: PlannerEvent[] = []
+          if (hotelsRes.ok) {
+            const hotels: Hotel[] = await hotelsRes.json()
+            hotels.forEach((hotel) => allEvents.push(...eventsFromHotel(hotel)))
+          }
+
           if (activitiesRes.ok) {
             const activities: Activity[] = await activitiesRes.json()
-            activities.forEach((activity) => {
-              activityEvents.push(
+            activities.forEach((activity) =>
+              allEvents.push(
                 eventFromActivity(
                   activity,
                   activity.startTime ||
                     selectedTrip?.startDate ||
                     new Date().toISOString(),
                 ),
-              )
-            })
+              ),
+            )
           }
 
-          setEvents(sortEvents([...flightEvents, ...activityEvents]))
+          setEvents(sortEvents(allEvents))
         }
       } catch (error) {
-        console.error('Error loading trips and flights:', error)
+        console.error(
+          'Error loading trips, flights, hotels, activities:',
+          error,
+        )
       } finally {
         setLoading(false)
       }
     }
 
-    loadTripsAndFlights()
+    loadTripsFlightsHotelsActivities()
   }, [user, tripId])
 
+  // ------------------- Handlers -------------------
+
   const handleFlightAdded = (flight: Flight) => {
-    const newEvents = eventsFromFlight(flight)
-    setEvents((prev) => sortEvents([...prev, ...newEvents]))
+    setEvents((prev) => sortEvents([...prev, ...eventsFromFlight(flight)]))
   }
 
   const handleFlightUpdated = (updated: Flight) => {
     setEvents((prev) => {
       const others = prev.filter((ev) => ev.details?.id !== updated.id)
-      const replacement = eventsFromFlight(updated)
-      return sortEvents([...others, ...replacement])
+      return sortEvents([...others, ...eventsFromFlight(updated)])
     })
     setEditingFlight(null)
   }
 
   const handleDeleteFlight = async (eventId: string) => {
     const flightId = eventId.replace('-landing', '')
-
     try {
       const res = await fetch(`/api/flights/${flightId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete flight')
-
       if (!selectedTrip) return
-      const flightsRes = await fetch(`/api/flights/trip/${selectedTrip.id}`)
-      const flights: Flight[] = flightsRes.ok ? await flightsRes.json() : []
 
-      const activitiesRes = await fetch(
-        `/api/activities/trip/${selectedTrip.id}`,
-      )
+      const [flightsRes, activitiesRes] = await Promise.all([
+        fetch(`/api/flights/trip/${selectedTrip.id}`),
+        fetch(`/api/activities/trip/${selectedTrip.id}`),
+        fetch(`/api/hotels/trip/${selectedTrip.id}`),
+      ])
+
+      const flights: Flight[] = flightsRes.ok ? await flightsRes.json() : []
       const activities: Activity[] = activitiesRes.ok
         ? await activitiesRes.json()
         : []
 
       const flightEvents = flights.flatMap(eventsFromFlight)
-      const activityEvents = activities.map((activity) =>
-        eventFromActivity(
-          activity,
-          activity.startTime || selectedTrip.startDate,
-        ),
+      const activityEvents = activities.map((a) =>
+        eventFromActivity(a, a.startTime || selectedTrip.startDate),
       )
 
       setEvents(sortEvents([...flightEvents, ...activityEvents]))
@@ -174,10 +183,10 @@ function PlannerPage() {
   }
 
   const handleEditFlight = (event: PlannerEvent) => {
-    if (!event.details) return
-    setEditingFlight(event.details as Flight)
-    const dep = new Date((event.details as Flight).departureTime || event.time)
-    setActiveDay(formatDateKey(dep))
+    if (event.type !== 'flight' || !event.details) return
+    const flight = event.details as Flight
+    setEditingFlight(flight)
+    setActiveDay(formatDateKey(new Date(flight.departureTime || event.time)))
     setOpenForm('flight')
   }
 
@@ -192,11 +201,10 @@ function PlannerPage() {
   const handleActivityUpdated = (updated: Activity) => {
     setEvents((prev) => {
       const others = prev.filter((ev) => ev.details?.id !== updated.id)
-      const replacement = eventFromActivity(
-        updated,
-        activeDay || selectedTrip?.startDate || '',
-      )
-      return sortEvents([...others, replacement])
+      return sortEvents([
+        ...others,
+        eventFromActivity(updated, activeDay || selectedTrip?.startDate || ''),
+      ])
     })
     setEditingActivity(null)
   }
@@ -206,21 +214,108 @@ function PlannerPage() {
       const res = await fetch(`/api/activities/${activityId}`, {
         method: 'DELETE',
       })
+      if (!res.ok) throw new Error('Failed to delete activity')
+      if (!selectedTrip) return
 
-      if (res.ok) {
-        setEvents((prev) => prev.filter((ev) => ev.id !== activityId))
-      }
+      const [flightsRes, hotelsRes, activitiesRes] = await Promise.all([
+        fetch(`/api/flights/trip/${selectedTrip.id}`),
+        fetch(`/api/hotels/trip/${selectedTrip.id}`),
+        fetch(`/api/activities/trip/${selectedTrip.id}`),
+      ])
+
+      const flights: Flight[] = flightsRes.ok ? await flightsRes.json() : []
+      const hotels: Hotel[] = hotelsRes.ok ? await hotelsRes.json() : []
+      const activities: Activity[] = activitiesRes.ok
+        ? await activitiesRes.json()
+        : []
+
+      const flightEvents = flights.flatMap(eventsFromFlight)
+      const hotelEvents = hotels.flatMap(eventsFromHotel)
+      const activityEvents = activities.map((a) =>
+        eventFromActivity(a, a.startTime || selectedTrip.startDate),
+      )
+
+      setEvents(
+        sortEvents([...flightEvents, ...hotelEvents, ...activityEvents]),
+      )
     } catch (error) {
       console.error('Error deleting activity:', error)
+    }
+
+    if (editingActivity && editingActivity.id === activityId) {
+      setEditingActivity(null)
     }
   }
 
   const handleEditActivity = (event: PlannerEvent) => {
-    if (!event.details || event.type !== 'activity') return
+    if (event.type !== 'activity' || !event.details) return
     setEditingActivity(event.details as Activity)
     setActiveDay(formatDateKey(new Date(event.time)))
     setOpenForm('activity')
   }
+
+  const handleHotelAdded = (hotel: Hotel) => {
+    const newEvents = eventsFromHotel(hotel)
+    setEvents((prev) => sortEvents([...prev, ...newEvents]))
+  }
+
+  const handleHotelUpdated = (updated: Hotel) => {
+    setEvents((prev) => {
+      const others = prev.filter(
+        (ev) => ev.type !== 'hotel' || ev.details?.id !== updated.id,
+      )
+      return sortEvents([...others, ...eventsFromHotel(updated)])
+    })
+    setEditingHotel(null)
+  }
+
+  const handleDeleteHotel = async (eventId: string) => {
+    const hotelId = eventId.replace('-checkout', '')
+
+    try {
+      const res = await fetch(`/api/hotels/${hotelId}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete hotel')
+      if (!selectedTrip) return
+
+      const [flightsRes, hotelsRes, activitiesRes] = await Promise.all([
+        fetch(`/api/flights/trip/${selectedTrip.id}`),
+        fetch(`/api/hotels/trip/${selectedTrip.id}`),
+        fetch(`/api/activities/trip/${selectedTrip.id}`),
+      ])
+
+      const flights: Flight[] = flightsRes.ok ? await flightsRes.json() : []
+      const hotels: Hotel[] = hotelsRes.ok ? await hotelsRes.json() : []
+      const activities: Activity[] = activitiesRes.ok
+        ? await activitiesRes.json()
+        : []
+
+      const flightEvents = flights.flatMap(eventsFromFlight)
+      const hotelEvents = hotels.flatMap(eventsFromHotel)
+      const activityEvents = activities.map((a) =>
+        eventFromActivity(a, a.startTime || selectedTrip.startDate),
+      )
+
+      setEvents(
+        sortEvents([...flightEvents, ...hotelEvents, ...activityEvents]),
+      )
+    } catch (error) {
+      console.error('Error deleting hotel:', error)
+    }
+
+    if (editingHotel && editingHotel.id === hotelId) {
+      setEditingHotel(null)
+    }
+  }
+
+  const handleEditHotel = (event: PlannerEvent) => {
+    if (event.type !== 'hotel' || !event.details) return
+    const hotel = event.details as Hotel
+    setEditingHotel(hotel)
+    setActiveDay(formatDateKey(new Date(hotel.checkIn)))
+    setOpenForm('hotel')
+  }
+
+  // ------------------- Rendering -------------------
 
   if (loading || !selectedTrip) {
     return (
@@ -231,7 +326,6 @@ function PlannerPage() {
   }
 
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
-
   const eventsByDay: Record<string, PlannerEvent[]> = {}
   daysBetween.forEach((day) => {
     const key = formatDateKey(day)
@@ -243,7 +337,7 @@ function PlannerPage() {
       case 'flight':
         return <Plane className="w-4 h-4 text-blue-600" />
       case 'hotel':
-        return <Hotel className="w-4 h-4 text-green-600" />
+        return <HotelIcon className="w-4 h-4 text-green-600" />
       case 'activity':
         return <MapPin className="w-4 h-4 text-purple-600" />
       default:
@@ -275,7 +369,6 @@ function PlannerPage() {
             <SelectTrigger className="w-[200px]">
               <SelectValue placeholder="Change trip" />
             </SelectTrigger>
-
             <SelectContent>
               {trips.map((t) => (
                 <SelectItem key={t.id} value={t.id}>
@@ -296,13 +389,10 @@ function PlannerPage() {
                 <h3 className="text-lg font-semibold">
                   {formatReadableDate(day)}
                 </h3>
-
                 <AddEventDropdown
                   onSelect={(type) => {
                     setActiveDay(key)
-                    if (type === 'activity') {
-                      setCurrentEventId('temp-event-id')
-                    }
+                    if (type === 'activity') setCurrentEventId('temp-event-id')
                     setOpenForm(type)
                   }}
                 />
@@ -316,159 +406,190 @@ function PlannerPage() {
                   </div>
                 )}
 
-                {dayEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className={`p-4 border rounded-lg transition-colors ${
-                      ev.type === 'activity'
-                        ? 'bg-purple-50 border-purple-100 hover:bg-purple-100'
-                        : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() =>
-                          setExpandedEvent(
-                            expandedEvent === ev.id ? null : ev.id,
-                          )
-                        }
-                        className="text-gray-500 hover:text-gray-700"
-                      >
-                        <ChevronRight
-                          className={`w-5 h-5 transition-transform ${
-                            expandedEvent === ev.id ? 'rotate-90' : ''
-                          }`}
-                        />
-                      </button>
+                {dayEvents.map((ev) => {
+                  const isHotel = ev.type === 'hotel'
+                  const cardColorClasses = isHotel
+                    ? 'bg-green-50 border-green-100 hover:bg-green-100'
+                    : ev.type === 'activity'
+                      ? 'bg-purple-50 border-purple-100 hover:bg-purple-100'
+                      : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
 
-                      {getIcon(ev.type)}
-
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900">{ev.title}</p>
-                        <p className="text-sm text-gray-600">
-                          {formatTime(ev.time)}
-                          {ev.location ? ` • ${ev.location}` : ''}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
+                  return (
+                    <div
+                      key={ev.id}
+                      className={`p-4 border rounded-lg transition-colors ${cardColorClasses}`}
+                    >
+                      <div className="flex items-center gap-3">
                         <button
-                          onClick={() => {
-                            if (ev.type === 'flight') {
-                              handleEditFlight(ev)
-                            } else if (ev.type === 'activity') {
-                              handleEditActivity(ev)
-                            }
-                          }}
-                          className={`p-2 rounded-md transition-colors ${
-                            ev.type === 'activity'
-                              ? 'hover:bg-purple-200'
-                              : 'hover:bg-blue-200'
-                          }`}
-                          title={
-                            ev.type === 'flight'
-                              ? 'Edit flight'
-                              : 'Edit activity'
+                          onClick={() =>
+                            setExpandedEvent(
+                              expandedEvent === ev.id ? null : ev.id,
+                            )
                           }
+                          className="text-gray-500 hover:text-gray-700"
                         >
-                          <Edit2 className="w-4 h-4 text-gray-600" />
+                          <ChevronRight
+                            className={`w-5 h-5 transition-transform ${expandedEvent === ev.id ? 'rotate-90' : ''}`}
+                          />
                         </button>
-                        <button
-                          onClick={() => {
-                            if (ev.type === 'flight') {
-                              handleDeleteFlight(ev.id)
-                            } else if (ev.type === 'activity') {
-                              handleDeleteActivity(ev.id)
-                            }
-                          }}
-                          className="p-2 hover:bg-red-100 rounded-md transition-colors"
-                          title={
-                            ev.type === 'flight'
-                              ? 'Delete flight'
-                              : 'Delete activity'
-                          }
-                        >
-                          <Trash2 className="w-4 h-4 text-red-600" />
-                        </button>
-                      </div>
-                    </div>
 
-                    {expandedEvent === ev.id && ev.details && (
-                      <div
-                        className={`mt-3 pt-3 border-t ml-11 space-y-2 text-sm ${
-                          ev.type === 'activity'
-                            ? 'border-purple-200'
-                            : 'border-blue-200'
-                        }`}
-                      >
+                        {getIcon(ev.type)}
+
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">
+                            {ev.title}
+                          </p>
+                          <p className="text-sm text-gray-600">
+                            {formatTime(ev.time)}
+                            {!isHotel && ev.location ? ` • ${ev.location}` : ''}
+                          </p>
+                        </div>
+
                         {ev.type === 'flight' && (
-                          <>
-                            {(ev.details as Flight).flightNumber && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">
-                                  Flight Number:
-                                </span>{' '}
-                                {(ev.details as Flight).flightNumber}
-                              </p>
-                            )}
-                            {(ev.details as Flight).seatNumber && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">Seat:</span>{' '}
-                                {(ev.details as Flight).seatNumber}
-                              </p>
-                            )}
-                            {(ev.details as Flight).departureTime && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">Departure:</span>{' '}
-                                {formatFullDateTime(
-                                  (ev.details as Flight).departureTime,
-                                )}
-                              </p>
-                            )}
-                            {(ev.details as Flight).arrivalTime && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">Arrival:</span>{' '}
-                                {formatFullDateTime(
-                                  (ev.details as Flight).arrivalTime!,
-                                )}
-                              </p>
-                            )}
-                          </>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditFlight(ev)}
+                              className="p-2 hover:bg-blue-200 rounded-md transition-colors"
+                              title="Edit flight"
+                            >
+                              <Edit2 className="w-4 h-4 text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteFlight(ev.id)}
+                              className="p-2 hover:bg-red-100 rounded-md transition-colors"
+                              title="Delete flight"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
                         )}
+
+                        {ev.type === 'hotel' && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditHotel(ev)}
+                              className="p-2 hover:bg-green-200 rounded-md transition-colors"
+                              title="Edit hotel"
+                            >
+                              <Edit2 className="w-4 h-4 text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteHotel(ev.id)}
+                              className="p-2 hover:bg-red-100 rounded-md transition-colors"
+                              title="Delete hotel"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
+                        )}
+
                         {ev.type === 'activity' && (
-                          <>
-                            <p className="text-gray-700">
-                              <span className="font-medium">Activity:</span>{' '}
-                              {(ev.details as Activity).name}
-                            </p>
-                            {(ev.details as Activity).startTime && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">Start:</span>{' '}
-                                {formatFullDateTime(
-                                  (ev.details as Activity).startTime!,
-                                )}
-                              </p>
-                            )}
-                            {(ev.details as Activity).endTime && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">End:</span>{' '}
-                                {formatFullDateTime(
-                                  (ev.details as Activity).endTime!,
-                                )}
-                              </p>
-                            )}
-                            {(ev.details as Activity).notes && (
-                              <p className="text-gray-700">
-                                <span className="font-medium">Notes:</span>{' '}
-                                {(ev.details as Activity).notes}
-                              </p>
-                            )}
-                          </>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditActivity(ev)}
+                              className="p-2 hover:bg-purple-200 rounded-md transition-colors"
+                              title="Edit activity"
+                            >
+                              <Edit2 className="w-4 h-4 text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteActivity(ev.id)}
+                              className="p-2 hover:bg-red-100 rounded-md transition-colors"
+                              title="Delete activity"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                ))}
+
+                      {expandedEvent === ev.id && ev.details && (
+                        <div className="mt-3 pt-3 border-t ml-11 space-y-2 text-sm border-gray-200">
+                          {ev.type === 'flight' && (
+                            <>
+                              {'flightNumber' in ev.details &&
+                                ev.details.flightNumber && (
+                                  <p>
+                                    <span className="font-medium">
+                                      Flight Number:
+                                    </span>{' '}
+                                    {ev.details.flightNumber}
+                                  </p>
+                                )}
+                              {'seatNumber' in ev.details &&
+                                ev.details.seatNumber && (
+                                  <p>
+                                    <span className="font-medium">Seat:</span>{' '}
+                                    {ev.details.seatNumber}
+                                  </p>
+                                )}
+                              {'departureTime' in ev.details &&
+                                ev.details.departureTime && (
+                                  <p>
+                                    <span className="font-medium">
+                                      Departure:
+                                    </span>{' '}
+                                    {formatFullDateTime(
+                                      ev.details.departureTime,
+                                    )}
+                                  </p>
+                                )}
+                              {'arrivalTime' in ev.details &&
+                                ev.details.arrivalTime && (
+                                  <p>
+                                    <span className="font-medium">
+                                      Arrival:
+                                    </span>{' '}
+                                    {formatFullDateTime(ev.details.arrivalTime)}
+                                  </p>
+                                )}
+                            </>
+                          )}
+                          {ev.type === 'hotel' && 'address' in ev.details && (
+                            <>
+                              <p>{ev.details.address}</p>
+                              {'roomNumber' in ev.details &&
+                                ev.details.roomNumber && (
+                                  <p>
+                                    <span className="font-medium">Room:</span>{' '}
+                                    {ev.details.roomNumber}
+                                  </p>
+                                )}
+                            </>
+                          )}
+                          {ev.type === 'activity' && 'name' in ev.details && (
+                            <>
+                              <p>
+                                <span className="font-medium">Activity:</span>{' '}
+                                {ev.details.name}
+                              </p>
+                              {'startTime' in ev.details &&
+                                ev.details.startTime && (
+                                  <p>
+                                    <span className="font-medium">Start:</span>{' '}
+                                    {formatFullDateTime(ev.details.startTime)}
+                                  </p>
+                                )}
+                              {'endTime' in ev.details &&
+                                ev.details.endTime && (
+                                  <p>
+                                    <span className="font-medium">End:</span>{' '}
+                                    {formatFullDateTime(ev.details.endTime)}
+                                  </p>
+                                )}
+                              {'notes' in ev.details && ev.details.notes && (
+                                <p>
+                                  <span className="font-medium">Notes:</span>{' '}
+                                  {ev.details.notes}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
               </CardContent>
             </Card>
           )
@@ -496,13 +617,28 @@ function PlannerPage() {
           if (!open) setEditingActivity(null)
           setOpenForm(open ? 'activity' : 'none')
         }}
+        tripId={selectedTrip.id}
         defaultDate={
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
-        tripId={selectedTrip.id}
         onAdd={handleActivityAdded}
         editingActivity={editingActivity}
         onUpdate={handleActivityUpdated}
+      />
+
+      <AddHotelDialog
+        open={openForm === 'hotel'}
+        onOpenChange={(open) => {
+          if (!open) setEditingHotel(null)
+          setOpenForm(open ? 'hotel' : 'none')
+        }}
+        tripId={selectedTrip.id}
+        defaultDate={
+          activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
+        }
+        onAdd={handleHotelAdded}
+        editingHotel={editingHotel}
+        onUpdate={handleHotelUpdated}
       />
 
       <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">
@@ -520,7 +656,6 @@ function getDateRange(start: string, end: string) {
   const arr: Date[] = []
   let cur = new Date(start)
   const last = new Date(end)
-
   while (cur <= last) {
     arr.push(new Date(cur))
     cur.setDate(cur.getDate() + 1)
@@ -553,10 +688,7 @@ function formatReadableDate(d: string | Date) {
 
 function formatTime(t: string) {
   const d = new Date(t)
-  return d.toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
 function formatFullDateTime(t: string) {
@@ -573,7 +705,6 @@ function formatFullDateTime(t: string) {
 function eventsFromFlight(flight: Flight): PlannerEvent[] {
   const plannerEvents: PlannerEvent[] = []
 
-  // departure event
   plannerEvents.push({
     id: flight.id!,
     type: 'flight',
@@ -583,14 +714,11 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
     details: flight,
   })
 
-  // landing event
   if (flight.arrivalTime) {
     plannerEvents.push({
       id: `${flight.id}-landing`,
       type: 'flight',
-      title: `Landing - ${
-        flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight'
-      }`,
+      title: `Landing - ${flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight'}`,
       time: flight.arrivalTime,
       location: undefined,
       details: flight,
@@ -600,14 +728,32 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
   return plannerEvents
 }
 
+function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
+  return [
+    {
+      id: hotel.id!,
+      type: 'hotel',
+      title: 'Check-in - Hotel',
+      time: hotel.checkIn,
+      location: hotel.address,
+      details: hotel,
+    },
+    {
+      id: `${hotel.id}-checkout`,
+      type: 'hotel',
+      title: 'Check-out - Hotel',
+      time: hotel.checkOut,
+      location: hotel.address,
+      details: hotel,
+    },
+  ]
+}
+
 function eventFromActivity(activity: Activity, dateKey: string): PlannerEvent {
   const date = activity.startTime
     ? new Date(activity.startTime)
     : new Date(dateKey)
-  if (!activity.startTime) {
-    date.setHours(12, 0, 0, 0)
-  }
-
+  if (!activity.startTime) date.setHours(12, 0, 0, 0)
   return {
     id: activity.id!,
     type: 'activity',

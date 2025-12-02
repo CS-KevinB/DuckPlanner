@@ -69,6 +69,18 @@ Run the following command:
 yarn start
 ```
 
+## Linting & Formatting
+
+This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
+
+```bash
+yarn run lint
+yarn run format
+yarn run check
+```
+
+ESLint and Prettier are set up to run automatically as pre-commit hooks with Husky.
+
 # Contributing
 
 When you are ready to contribute, you can create a pull request

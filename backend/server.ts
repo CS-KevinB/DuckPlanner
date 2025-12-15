@@ -1,3 +1,6 @@
+/**
+ * server.ts - main server file for express
+ */
 import express, { Application } from "express";
 import Server from "./src/index.js";
 

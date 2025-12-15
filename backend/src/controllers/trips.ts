@@ -1,4 +1,6 @@
-// controllers/trips.ts
+/**
+ * trip.ts - CRUD operations for trips
+ */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { del, head, put } from "@vercel/blob";
@@ -242,6 +244,7 @@ export async function updateTrip(req: Request, res: Response) {
   }
 }
 
+// Creates a new trip image in memory
 export async function postTripImage(req: Request, res: Response) {
   const tripId = req.params.tripId;
   const image = req.file;
@@ -267,6 +270,7 @@ export async function postTripImage(req: Request, res: Response) {
   }
 }
 
+// Deletes a trip from memory
 export async function deleteTrip(req: Request, res: Response) {
   const tripId = req.params.tripId;
   if (!tripId) {

@@ -1,3 +1,6 @@
+/**
+ * users.ts - CRUD operations for users
+ */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { put, head, del } from "@vercel/blob";
@@ -15,6 +18,7 @@ export async function getUsers(req: Request, res: Response) {
   }
 }
 
+// Gets the user image from the blob storage
 async function handleGetUserImage(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },

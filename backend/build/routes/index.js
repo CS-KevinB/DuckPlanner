@@ -1,3 +1,6 @@
+/**
+ * index.js contains backend routes to help with navigation
+ */
 import tripRouter from "./trips.js";
 import userRouter from "./users.js";
 import userPreferenceRouter from "./user-preferences.js";

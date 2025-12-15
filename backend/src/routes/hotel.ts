@@ -1,3 +1,6 @@
+/**
+ * hotel.ts - routes for hotels
+ */
 import { Router } from "express";
 import {
   getHotelsByTrip,

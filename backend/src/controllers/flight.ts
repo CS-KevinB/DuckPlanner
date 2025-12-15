@@ -1,3 +1,6 @@
+/**
+ * flights.ts - CRUD operations for flights
+ */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 

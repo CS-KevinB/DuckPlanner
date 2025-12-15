@@ -1,3 +1,6 @@
+/**
+ * activity.ts - CRUD operations for activities
+ */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 

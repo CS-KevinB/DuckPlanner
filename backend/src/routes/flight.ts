@@ -1,4 +1,6 @@
-// backend/src/routes/flight.ts
+/**
+ * flight.ts - routes for flights
+ */
 import { Router } from "express";
 import {
   getFlightsByTrip,

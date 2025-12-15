@@ -1,3 +1,7 @@
+/**
+ * users.js contains all the prisma and blob requests in order to get
+ * users from memory and store their images in vercel blobs
+ */
 import { PrismaClient } from "@prisma/client";
 import { put, head, del } from "@vercel/blob";
 const prisma = new PrismaClient();
@@ -11,6 +15,7 @@ export async function getUsers(req, res) {
     res.status(500).json({ error: "Internal server error" });
   }
 }
+// Gets the user image from memory
 async function handleGetUserImage(userId) {
   const user = await prisma.user.findUnique({
     where: { id: userId },

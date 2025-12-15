@@ -1,3 +1,6 @@
+/**
+ * user-preferences.ts - CRUD operations for user preferences
+ */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 
@@ -9,6 +12,7 @@ interface UserPreferences {
   value: string;
 }
 
+// Returns all user preferences for a user
 export async function getUserPreferences(req: Request, res: Response) {
   const userId = req.params.userId;
   if (!userId) {
@@ -29,6 +33,7 @@ export async function getUserPreferences(req: Request, res: Response) {
   }
 }
 
+// Updates user preferences for a user
 export async function updateUserPreferences(req: Request, res: Response) {
   const userId = req.params.userId;
   if (!userId) {

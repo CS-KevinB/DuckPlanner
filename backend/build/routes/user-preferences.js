@@ -1,3 +1,7 @@
+/**
+ * user-prejerences.js contains all the user preference routes for the
+ * get and post methods.
+ */
 import { Router } from "express";
 import {
   getUserPreferences,

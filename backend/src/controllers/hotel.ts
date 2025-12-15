@@ -1,3 +1,6 @@
+/**
+ * hotel.ts - CRUD operations for hotels
+ */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 
@@ -29,6 +32,7 @@ export async function getHotelsByTrip(req: Request, res: Response) {
   }
 }
 
+// Creates a hotel event in memory
 export async function createHotel(req: Request, res: Response) {
   const {
     tripId,
@@ -78,6 +82,7 @@ export async function createHotel(req: Request, res: Response) {
   }
 }
 
+// PUT /api/hotels/:hotelId
 export async function updateHotel(req: Request, res: Response) {
   const hotelId = req.params.hotelId;
 
@@ -125,6 +130,8 @@ export async function updateHotel(req: Request, res: Response) {
     res.status(500).json({ error: "Internal server error" });
   }
 }
+
+// DELETE /api/hotels/:hotelId
 export async function deleteHotel(req: Request, res: Response) {
   const hotelId = req.params.hotelId;
 

@@ -1,5 +1,11 @@
+/**
+ * user-preferences.js contains all the functions for user preferences. Users can add
+ * preferences to their profile for things such as budget, hotel types, etc
+ * in order to make their travel reccomendations more user friendly
+ */
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
+// Gets user preferences from memory
 export async function getUserPreferences(req, res) {
   const userId = req.params.userId;
   if (!userId) {
@@ -19,6 +25,7 @@ export async function getUserPreferences(req, res) {
     res.status(500).json({ error: "Internal server error" });
   }
 }
+// Updates the new user preferences and pushes to memory
 export async function updateUserPreferences(req, res) {
   const userId = req.params.userId;
   if (!userId) {

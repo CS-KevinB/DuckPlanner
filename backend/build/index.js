@@ -1,3 +1,7 @@
+/**
+ * index.js provides all the better auth routes connecting everthing
+ * together to our app
+ */
 import express from "express";
 import cors from "cors";
 import Routes from "./routes/index.js";

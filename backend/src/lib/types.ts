@@ -1,3 +1,6 @@
+/**
+ * types.ts - types for the better-auth adapter
+ */
 export type User = {
   id: string;
   createdAt: Date;

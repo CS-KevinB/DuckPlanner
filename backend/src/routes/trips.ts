@@ -1,4 +1,6 @@
-// routes/trips.ts
+/**
+ * trips.ts - routes for trips
+ */
 import { Router } from "express";
 import {
   getTrips,
@@ -20,11 +22,17 @@ class TripRouter {
   }
 
   initializeRoutes() {
+    // GET /api/trips/attendees/:userId
     this.router.get("/attendees/:userId", getTrips);
+    // GET /api/trips/attending/:tripId
     this.router.get("/attending/:tripId", getAttendees);
+    // POST /api/trips
     this.router.post("/", createTrip);
+    // PUT /api/trips/:tripId
     this.router.put("/:tripId", updateTrip);
+    // POST /api/trips/:tripId/image
     this.router.post("/:tripId/image", upload.single("image"), postTripImage);
+    // DELETE /api/trips/:tripId
     this.router.delete("/:tripId", deleteTrip);
   }
 }

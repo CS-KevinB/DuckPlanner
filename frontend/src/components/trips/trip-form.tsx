@@ -36,6 +36,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { User } from '@/lib/types'
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { getDateString } from '@/lib/utils'
 
 interface DataSchema {
   name: string
@@ -327,7 +328,7 @@ export default function TripForm({
                           className="hover:bg-input hover:text-current w-full justify-between font-normal"
                         >
                           {dateRange && dateRange.from && dateRange.to
-                            ? `${dateRange.from.toLocaleDateString()} — ${dateRange.to.toLocaleDateString()}`
+                            ? `${getDateString(dateRange.from.toISOString())} — ${getDateString(dateRange.to.toISOString())}`
                             : 'Select dates'}
                           <ChevronDownIcon />
                         </Button>

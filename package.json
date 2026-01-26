@@ -18,7 +18,8 @@
     "pretty-quick": "^4.2.2",
     "simple-git-hooks": "^2.13.1",
     "typescript": "5.9.2",
-    "vite": "^7.1.7"
+    "vite": "^7.1.7",
+    "vitest": "^4.0.18"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": "eslint --fix"
@@ -32,6 +33,9 @@
     "build": "yarn --cwd backend build && yarn --cwd frontend build",
     "start": "yarn start --cwd backend",
     "prepare": "husky || true",
-    "test": "yarn pretty-quick --staged && npx lint-staged"
+    "test": "vitest",
+    "test:frontend": "vitest --project frontend",
+    "test:backend": "vitest --project backend",
+    "test:ui": "vitest --ui"
   }
 }

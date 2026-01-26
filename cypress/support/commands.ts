@@ -35,3 +35,45 @@
 //     }
 //   }
 // }
+
+// cypress/support/commands.ts
+import { createAuthClient } from "better-auth/react";
+
+const authClient = createAuthClient({
+  basePath: "/api/auth",
+  trustedOrigins: ["http://localhost:3000", "http://localhost:3000/trips"],
+});
+
+declare global {
+  namespace Cypress {
+    interface Chainable {
+      seedUser(email: string, password: string, name: string): Chainable<void>;
+      loginProgrammatic(email: string, password: string): Chainable<void>;
+    }
+  }
+}
+
+Cypress.Commands.add("seedUser", (email, password, name) => {
+  cy.request({
+    method: "POST",
+    url: "http://localhost:3000/api/auth/sign-up/email",
+    body: { email, password, name },
+    failOnStatusCode: false,
+  });
+});
+
+Cypress.Commands.add("loginProgrammatic", (email, password) => {
+  cy.request({
+    method: "POST",
+    url: "http://localhost:3000/api/auth/sign-in/email",
+    body: { email, password },
+  }).then((response) => {
+    // BetterAuth sets cookies automatically
+    // You might need to manually set cookies depending on your setup
+    if (response.body.session) {
+      cy.setCookie("better-auth.session_token", response.body.session.token);
+    }
+  });
+});
+
+export {};

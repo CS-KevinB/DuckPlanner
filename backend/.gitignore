@@ -4,3 +4,4 @@ node_modules
 .vercel
 build
 .env.example
+vitest.setup.ts

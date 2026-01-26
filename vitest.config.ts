@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    globals: true,
     projects: [
       {
         test: {
@@ -10,7 +11,7 @@ export default defineConfig({
           root: "./frontend",
           environment: "jsdom",
           include: ["**/*.{test,spec}.{ts,tsx}"],
-          setupFiles: "./vitest.setup.ts",
+          setupFiles: ["./vitest.setup.ts"],
         },
       },
       {
@@ -18,7 +19,8 @@ export default defineConfig({
           name: "backend",
           root: "./backend",
           environment: "node",
-          include: ["**/*.{test,spec}.{ts}"],
+          include: ["./backend/**/*.{test,spec}.{ts}"],
+          setupFiles: ["./vitest.setup.ts"],
         },
       },
     ],

@@ -9,3 +9,11 @@ export function cn(...inputs: ClassValue[]) {
 export function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
+
+// JS tries to be helpful by automatically converting dates from UTC to the browser's timezone
+// which actually just returns the wrong date.This function ignores the timezone and returns
+// the date as a string in the format MM/DD/YYYY
+export function getDateString(date: string) {
+  const dateArray = date.split('T')[0].split('-')
+  return `${dateArray[1]}/${dateArray[2]}/${dateArray[0]}`
+}

@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 import { User } from '@/lib/types'
 import TripForm from './trip-form'
 import { format } from 'date-fns'
+import { getDateString } from '@/lib/utils'
 
 export interface Trip {
   id: string
@@ -102,8 +103,7 @@ export default function TripCard({
         <div>
           <CardTitle className="text-lg">{trip.name}</CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            {format(new Date(trip.startDate), 'MM/dd/yyyy')} –{' '}
-            {format(new Date(trip.endDate), 'MM/dd/yyyy')} (
+            {getDateString(trip.startDate)} – {getDateString(trip.endDate)} (
             {getDuration(trip.startDate, trip.endDate)})
           </p>
         </div>

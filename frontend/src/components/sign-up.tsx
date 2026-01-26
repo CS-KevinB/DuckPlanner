@@ -46,7 +46,7 @@ export function SignUp() {
           navigate({ to: '/' })
         },
         onError: (ctx) => {
-          alert(ctx.error.message)
+          throw ctx.error
         },
       },
     )
@@ -56,8 +56,8 @@ export function SignUp() {
     onSuccess: () => {
       toast.success('User created successfully')
     },
-    onError: (error) => {
-      toast.error('Failed to create user')
+    onError: (error: any) => {
+      toast.error(error?.message ?? 'Failed to create user')
       console.error(error)
     },
   })

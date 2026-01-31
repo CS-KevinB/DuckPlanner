@@ -125,7 +125,7 @@ function PlannerPage() {
             const activities: Activity[] = await activitiesRes.json()
             activities.forEach((activity) =>
               allEvents.push(
-                eventFromActivity(
+                ...eventsFromActivity(
                   activity,
                   activity.startTime ||
                     selectedTrip?.startDate ||
@@ -192,8 +192,8 @@ function PlannerPage() {
 
       const flightEvents = flights.flatMap(eventsFromFlight)
       const hotelEvents = hotels.flatMap(eventsFromHotel)
-      const activityEvents = activities.map((a) =>
-        eventFromActivity(a, a.startTime || selectedTrip.startDate),
+      const activityEvents = activities.flatMap((a) =>
+        eventsFromActivity(a, a.startTime || selectedTrip.startDate),
       )
       const rentalEvents = rentals.flatMap(eventsFromRentalCar)
 
@@ -223,11 +223,11 @@ function PlannerPage() {
   }
 
   const handleActivityAdded = (activity: Activity) => {
-    const newEvent = eventFromActivity(
+    const newEvents = eventsFromActivity(
       activity,
       activeDay || selectedTrip?.startDate || '',
     )
-    setEvents((prev) => sortEvents([...prev, newEvent]))
+    setEvents((prev) => sortEvents([...prev, ...newEvents]))
   }
 
   const handleActivityUpdated = (updated: Activity) => {
@@ -235,14 +235,20 @@ function PlannerPage() {
       const others = prev.filter((ev) => ev.details?.id !== updated.id)
       return sortEvents([
         ...others,
-        eventFromActivity(updated, activeDay || selectedTrip?.startDate || ''),
+        ...eventsFromActivity(
+          updated,
+          activeDay || selectedTrip?.startDate || '',
+        ),
       ])
     })
     setEditingActivity(null)
   }
 
-  const handleDeleteActivity = async (activityId: string) => {
+  const handleDeleteActivity = async (eventId: string) => {
     if (!selectedTrip) return
+
+    // Extract the real activity ID (removes -end if present)
+    const activityId = eventId.replace(/-end$/, '')
 
     try {
       const res = await fetch(`/api/activities/${activityId}`, {
@@ -250,6 +256,7 @@ function PlannerPage() {
       })
       if (!res.ok) throw new Error('Failed to delete activity')
 
+      // Refetch all events for the trip
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -267,8 +274,8 @@ function PlannerPage() {
 
       const flightEvents = flights.flatMap(eventsFromFlight)
       const hotelEvents = hotels.flatMap(eventsFromHotel)
-      const activityEvents = activities.map((a) =>
-        eventFromActivity(a, a.startTime || selectedTrip.startDate),
+      const activityEvents = activities.flatMap((a) =>
+        eventsFromActivity(a, a.startTime || selectedTrip.startDate),
       )
       const rentalEvents = rentals.flatMap(eventsFromRentalCar)
 
@@ -339,8 +346,8 @@ function PlannerPage() {
 
       const flightEvents = flights.flatMap(eventsFromFlight)
       const hotelEvents = hotels.flatMap(eventsFromHotel)
-      const activityEvents = activities.map((a) =>
-        eventFromActivity(a, a.startTime || selectedTrip.startDate),
+      const activityEvents = activities.flatMap((a) =>
+        eventsFromActivity(a, a.startTime || selectedTrip.startDate),
       )
       const rentalEvents = rentals.flatMap(eventsFromRentalCar)
 
@@ -416,8 +423,8 @@ function PlannerPage() {
 
       const flightEvents = flights.flatMap(eventsFromFlight)
       const hotelEvents = hotels.flatMap(eventsFromHotel)
-      const activityEvents = activities.map((a) =>
-        eventFromActivity(a, a.startTime || selectedTrip.startDate),
+      const activityEvents = activities.flatMap((a) =>
+        eventsFromActivity(a, a.startTime || selectedTrip.startDate),
       )
       const rentalEvents = rentals.flatMap(eventsFromRentalCar)
 
@@ -955,19 +962,25 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
   ]
 }
 
-function eventFromActivity(activity: Activity, dateKey: string): PlannerEvent {
-  const date = activity.startTime
-    ? new Date(activity.startTime)
-    : new Date(dateKey)
-  if (!activity.startTime) date.setHours(12, 0, 0, 0)
-  return {
-    id: activity.id!,
-    type: 'activity',
-    title: activity.name,
-    time: date.toISOString(),
-    location: undefined,
-    details: activity,
-  }
+function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
+  return [
+    {
+      id: activity.id!, // guaranteed string
+      type: 'activity',
+      title: activity.name, // name is from schema
+      time: activity.startTime ?? day,
+      location: undefined,
+      details: activity,
+    },
+    {
+      id: `${activity.id!}-end`, // guaranteed string for UI-only ID
+      type: 'activity',
+      title: `${activity.name} (End)`,
+      time: activity.endTime ?? activity.startTime ?? day,
+      location: undefined,
+      details: activity,
+    },
+  ]
 }
 
 function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {

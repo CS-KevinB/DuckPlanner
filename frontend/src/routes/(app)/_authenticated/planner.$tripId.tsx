@@ -967,7 +967,7 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
     {
       id: activity.id!, // guaranteed string
       type: 'activity',
-      title: activity.name, // name is from schema
+      title: `${activity.name} (Start)`, // name is from schema
       time: activity.startTime ?? day,
       location: undefined,
       details: activity,

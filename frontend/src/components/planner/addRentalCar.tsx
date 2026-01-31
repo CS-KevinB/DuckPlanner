@@ -181,6 +181,7 @@ export function AddRentalCarDialog({
                 placeholder="e.g., Hertz SUV, Enterprise Sedan"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                required
               />
             </div>
 

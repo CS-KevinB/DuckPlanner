@@ -179,6 +179,7 @@ export function AddActivityDialog({
                 placeholder="e.g., Museum Tour, Hiking, Dinner"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                required
               />
             </div>
 

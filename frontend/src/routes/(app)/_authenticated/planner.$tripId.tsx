@@ -164,14 +164,17 @@ function PlannerPage() {
     setEditingFlight(null)
   }
 
-  const handleDeleteFlight = async (flightId: string) => {
+  const handleDeleteFlight = async (eventId: string) => {
     if (!selectedTrip) return
+
+    // Extract the real flight ID (removes -landing if present)
+    const flightId = eventId.replace(/-landing$/, '')
 
     try {
       const res = await fetch(`/api/flights/${flightId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete flight')
 
-      // refetch all relevant events
+      // Refetch all relevant events
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -308,13 +311,17 @@ function PlannerPage() {
     setEditingHotel(null)
   }
 
-  const handleDeleteHotel = async (hotelId: string) => {
+  const handleDeleteHotel = async (eventId: string) => {
     if (!selectedTrip) return
+
+    // Extract the real hotel ID (removes -checkout if present)
+    const hotelId = eventId.replace(/-checkout$/, '')
 
     try {
       const res = await fetch(`/api/hotels/${hotelId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete hotel')
 
+      // Refetch all events for the trip
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -915,7 +922,9 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
     plannerEvents.push({
       id: `${flight.id}-landing`,
       type: 'flight',
-      title: `Landing - ${flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight'}`,
+      title: `Landing - ${
+        flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight'
+      }`,
       time: flight.arrivalTime,
       location: undefined,
       details: flight,
@@ -962,29 +971,24 @@ function eventFromActivity(activity: Activity, dateKey: string): PlannerEvent {
 }
 
 function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
-  const plannerEvents: PlannerEvent[] = []
-
-  // Pickup event
-  plannerEvents.push({
-    id: `${rental.id}-pickup`,
-    type: 'rental', // match your enum/EventType
-    title: `Rental Pickup`,
-    time: rental.pickupTime ?? new Date().toISOString(),
-    location: undefined,
-    details: rental,
-  })
-
-  // Drop-off event
-  plannerEvents.push({
-    id: `${rental.id}-dropoff`,
-    type: 'rental',
-    title: `Rental Drop-off`,
-    time: rental.dropoffTime ?? new Date().toISOString(),
-    location: undefined,
-    details: rental,
-  })
-
-  return plannerEvents
+  return [
+    {
+      id: rental.id!, // pickup
+      type: 'rental',
+      title: 'Rental Pickup',
+      time: rental.pickupTime ?? new Date().toISOString(),
+      location: undefined,
+      details: rental,
+    },
+    {
+      id: `${rental.id}-dropoff`, // UI-only ID
+      type: 'rental',
+      title: 'Rental Drop-off',
+      time: rental.dropoffTime ?? new Date().toISOString(),
+      location: undefined,
+      details: rental,
+    },
+  ]
 }
 
 function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {

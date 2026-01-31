@@ -97,6 +97,7 @@ model Trip {
   flights    Flight[]
   hotels     Hotel[]
   activities Activity[]
+  rentalCars RentalCar[]
 
   @@map("trip")
 }
@@ -122,6 +123,7 @@ enum EventType {
   FLIGHT
   ACTIVITY
   RIDESHARE
+  RENTALCAR
 }
 
 model Hotel {
@@ -197,4 +199,18 @@ model TripAttendee {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@map("trip_attendee")
+}
+
+model RentalCar {
+  id        String    @id @default(cuid())
+  tripId    String
+  trip      Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name      String
+  pickupTime DateTime?
+  dropoffTime   DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("rental_car")
 }

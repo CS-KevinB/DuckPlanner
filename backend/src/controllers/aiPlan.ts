@@ -9,7 +9,7 @@ import {
   RentalCar,
 } from "@prisma/client";
 
-const MODEL = "gemini-1.5-flash";
+const MODEL = "gemini-flash-lite-latest";
 
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
@@ -123,9 +123,15 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     });
 
     // 2. add user as trip attendee
+    const uid = String(userId);
+    if (!uid) {
+      res.status(400).json({ error: "Invalid userId" });
+      return;
+    }
+
     await prisma.tripAttendee.create({
       data: {
-        userId,
+        userId: uid,
         tripId: trip.id,
       },
     });

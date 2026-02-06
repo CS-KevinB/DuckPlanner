@@ -3,6 +3,7 @@ import TripCard, { Trip as TripType } from './trip-card'
 import TripForm from './trip-form'
 import { useQuery } from '@tanstack/react-query'
 import { ScrollArea } from '../ui/scroll-area'
+import AIPlanner from './ai-planner'
 
 export default function TripsView({ userId }: { userId: string }) {
   const { data } = useSession()
@@ -30,6 +31,10 @@ export default function TripsView({ userId }: { userId: string }) {
             <p className="">Plan and manage your travel adventures.</p>
           </div>
           <TripForm userId={userId} />
+        </div>
+
+        <div className="flex w-full justify-center items-center">
+          <AIPlanner userId={userId} />
         </div>
 
         <div>

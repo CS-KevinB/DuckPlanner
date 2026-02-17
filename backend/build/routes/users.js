@@ -1,6 +1,5 @@
 /**
- * users.js contains all the routes for user specific things such as
- * get and post methods for user information
+ * users.ts - routes for users
  */
 import { Router } from "express";
 import { getUsers, postUserImage, getUserImage } from "../controllers/users.js";
@@ -12,8 +11,11 @@ class UserRouter {
     this.intializeRoutes();
   }
   intializeRoutes() {
+    // GET /api/users
     this.router.get("/", getUsers);
+    // POST /api/users/:userId/image
     this.router.post("/:userId/image", upload.single("image"), postUserImage);
+    // GET /api/users/:userId/image
     this.router.get("/:userId/image", getUserImage);
     //this.router.post("/", createUser);
     // this.router.delete("/:userId", deleteUser);

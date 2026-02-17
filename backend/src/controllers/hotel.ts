@@ -102,6 +102,10 @@ export async function updateHotel(req: Request, res: Response) {
     return;
   }
 
+  if (Array.isArray(hotelId)) {
+    return res.status(400).json({ error: "Invalid hotelId" });
+  }
+
   try {
     const data: any = {};
 
@@ -139,6 +143,10 @@ export async function deleteHotel(req: Request, res: Response) {
     console.error("deleteHotel: missing hotelId in request params", req.params);
     res.status(400).json({ error: "Hotel ID is required" });
     return;
+  }
+
+  if (Array.isArray(hotelId)) {
+    return res.status(400).json({ error: "Invalid hotelId" });
   }
 
   try {

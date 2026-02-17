@@ -1,13 +1,9 @@
-/**
- * user-preferences.js contains all the functions for user preferences. Users can add
- * preferences to their profile for things such as budget, hotel types, etc
- * in order to make their travel reccomendations more user friendly
- */
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
-// Gets user preferences from memory
+// Returns all user preferences for a user
 export async function getUserPreferences(req, res) {
   const userId = req.params.userId;
+  const id = typeof userId === "string" ? userId : "";
   if (!userId) {
     console.error(
       "getUserPreferences: missing userId in request params",
@@ -17,7 +13,7 @@ export async function getUserPreferences(req, res) {
   }
   try {
     const userPreferences = await prisma.userPreferences.findMany({
-      where: { userId: userId },
+      where: { userId: id },
     });
     res.json(userPreferences);
   } catch (error) {
@@ -25,9 +21,10 @@ export async function getUserPreferences(req, res) {
     res.status(500).json({ error: "Internal server error" });
   }
 }
-// Updates the new user preferences and pushes to memory
+// Updates user preferences for a user
 export async function updateUserPreferences(req, res) {
   const userId = req.params.userId;
+  const id = typeof userId === "string" ? userId : "";
   if (!userId) {
     console.error(
       "createUserPreferences: missing userId in request params",
@@ -37,12 +34,12 @@ export async function updateUserPreferences(req, res) {
   }
   try {
     // For simplicity, delete existing preferences and recreate. This replaces the PATCH and DELETE endpoints.
-    await prisma.userPreferences.deleteMany({ where: { userId: userId } });
+    await prisma.userPreferences.deleteMany({ where: { userId: id } });
     const userPrefs = [];
     if (req.body.preferences.transportation) {
       const transportPref = await prisma.userPreferences.create({
         data: {
-          userId: userId,
+          userId: id,
           type: "transportation",
           value: req.body.preferences.transportation,
         },
@@ -52,7 +49,7 @@ export async function updateUserPreferences(req, res) {
     if (req.body.preferences.budget) {
       const budgetPref = await prisma.userPreferences.create({
         data: {
-          userId: userId,
+          userId: id,
           type: "budget",
           value: req.body.preferences.budget,
         },
@@ -62,7 +59,7 @@ export async function updateUserPreferences(req, res) {
     for (const food of req.body.preferences.foods) {
       const foodPref = await prisma.userPreferences.create({
         data: {
-          userId: userId,
+          userId: id,
           type: "food",
           value: food,
         },
@@ -72,7 +69,7 @@ export async function updateUserPreferences(req, res) {
     for (const activity of req.body.preferences.activities) {
       const activityPrefs = await prisma.userPreferences.create({
         data: {
-          userId: userId,
+          userId: id,
           type: "activity",
           value: activity,
         },
@@ -82,7 +79,7 @@ export async function updateUserPreferences(req, res) {
     for (const room of req.body.preferences.rooms) {
       const roomPrefs = await prisma.userPreferences.create({
         data: {
-          userId: userId,
+          userId: id,
           type: "room",
           value: room,
         },

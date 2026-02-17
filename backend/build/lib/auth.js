@@ -1,6 +1,5 @@
 /**
- * auth.js contains all the better authentication (better auth)
- * tools for the sign in page. This helps keep everything secure
+ * auth.ts - better-auth configuration
  */
 import { PrismaClient } from "@prisma/client";
 import { betterAuth } from "better-auth";

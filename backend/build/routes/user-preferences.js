@@ -1,6 +1,5 @@
 /**
- * user-prejerences.js contains all the user preference routes for the
- * get and post methods.
+ * user-preferences.ts - routes for user preferences
  */
 import { Router } from "express";
 import {
@@ -13,7 +12,9 @@ class UserPreferenceRouter {
     this.initializeRoutes();
   }
   initializeRoutes() {
+    // GET /api/user-preferences/:userId
     this.router.get("/:userId", getUserPreferences);
+    // POST /api/user-preferences/:userId
     this.router.post("/:userId", updateUserPreferences);
   }
 }

@@ -74,6 +74,10 @@ export async function updateRentalCar(req: Request, res: Response) {
     return;
   }
 
+  if (Array.isArray(rentalCarId)) {
+    return res.status(400).json({ error: "Invalid rentalCarId" });
+  }
+
   try {
     const data: any = {};
     if (tripId !== undefined) data.tripId = tripId;
@@ -107,6 +111,10 @@ export async function deleteRentalCar(req: Request, res: Response) {
     );
     res.status(400).json({ error: "Rental Car ID is required" });
     return;
+  }
+
+  if (Array.isArray(rentalCarId)) {
+    return res.status(400).json({ error: "Invalid rentalCarId" });
   }
 
   try {

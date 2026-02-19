@@ -76,6 +76,10 @@ export async function updateFlight(req: Request, res: Response) {
     return;
   }
 
+  if (Array.isArray(flightId)) {
+    return res.status(400).json({ error: "Invalid userId" });
+  }
+
   try {
     const data: any = {};
     if (tripId !== undefined) data.tripId = tripId;
@@ -107,6 +111,10 @@ export async function deleteFlight(req: Request, res: Response) {
     );
     res.status(400).json({ error: "Flight ID is required" });
     return;
+  }
+
+  if (Array.isArray(flightId)) {
+    return res.status(400).json({ error: "Invalid userId" });
   }
 
   try {

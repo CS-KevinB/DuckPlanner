@@ -9,21 +9,6 @@ import {
   SelectItem,
   SelectValue,
 } from '@/components/ui/select'
-import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
-import { createAIPlan } from '@/lib/api/aiPlan'
 
 export const Route = createFileRoute('/(app)/_authenticated/planner')({
   component: PlannerPage,
@@ -75,10 +60,10 @@ function PlannerPage() {
   if (!user) return null
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full mx-14 py-8 flex flex-col gap-1">
       {!selectedTripId && (
         <>
-          <h1 className="text-2xl font-bold">Select a Trip</h1>
+          <h1 className="text-xl font-semibold">Select a Trip</h1>
 
           <Select
             onValueChange={(tripId) =>
@@ -88,8 +73,8 @@ function PlannerPage() {
               })
             }
           >
-            <SelectTrigger className="w-[300px]">
-              <SelectValue placeholder="Choose trip" />
+            <SelectTrigger className="w-75">
+              <SelectValue placeholder="Choose a trip" />
             </SelectTrigger>
 
             <SelectContent>

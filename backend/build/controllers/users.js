@@ -1,7 +1,3 @@
-/**
- * users.js contains all the prisma and blob requests in order to get
- * users from memory and store their images in vercel blobs
- */
 import { PrismaClient } from "@prisma/client";
 import { put, head, del } from "@vercel/blob";
 const prisma = new PrismaClient();
@@ -15,7 +11,7 @@ export async function getUsers(req, res) {
     res.status(500).json({ error: "Internal server error" });
   }
 }
-// Gets the user image from memory
+// Gets the user image from the blob storage
 async function handleGetUserImage(userId) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -37,17 +33,22 @@ export async function getUserImage(req, res) {
     res.status(400).json({ error: "User ID is required" });
     return;
   }
+  if (Array.isArray(userId)) {
+    return res.status(400).json({ error: "Invalid userId" });
+  }
   const blob = await handleGetUserImage(userId);
   res.json(blob);
 }
 // post/update user profile image
 export async function postUserImage(req, res) {
   try {
-    console.log(req.file);
     if (!req.file) {
       console.error("Missing file in request body");
       res.status(400).json({ error: "Missing file in request body" });
       return;
+    }
+    if (Array.isArray(req.params.userId)) {
+      return res.status(400).json({ error: "Invalid userId" });
     }
     // delete existing images from vercel storage if any
     const oldUserImage = await handleGetUserImage(req.params.userId);

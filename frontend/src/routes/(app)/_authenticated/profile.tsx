@@ -15,7 +15,7 @@ function RouteComponent() {
   }
 
   return (
-    <div className=" w-full mx-20 py-8">
+    <div className="w-full mx-14 py-8">
       <ProfileForm user={user} />
       {/* <DeleteUser /> */}
     </div>

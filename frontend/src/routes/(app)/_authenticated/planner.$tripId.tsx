@@ -494,12 +494,12 @@ function PlannerPage() {
   }
 
   return (
-    <div className="p-6 flex gap-6">
-      <div className="flex-1 space-y-6">
-        <div className="flex justify-between items-start mb-4">
+    <div className="lg:p-6 lg:flex lg:gap-6 py-8 px-3 ">
+      <div className="lg:flex-1 lg:space-y-6 flex flex-col gap-6 mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row justify-between items-start mb-4">
           <div>
-            <h1 className="text-3xl font-bold">{selectedTrip.name}</h1>
-            <p className="text-gray-500 mt-1">
+            <h1 className="text-xl font-semibold">{selectedTrip.name}</h1>
+            <p className="">
               {formatReadableDate(selectedTrip.startDate)} –{' '}
               {formatReadableDate(selectedTrip.endDate)}
             </p>
@@ -514,7 +514,7 @@ function PlannerPage() {
             }
             defaultValue={selectedTrip.id}
           >
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger className="w-50">
               <SelectValue placeholder="Change trip" />
             </SelectTrigger>
             <SelectContent>
@@ -533,7 +533,7 @@ function PlannerPage() {
 
           return (
             <Card key={key}>
-              <div className="flex justify-between items-center px-6 py-4 border-b">
+              <div className="flex lg:flex-row flex-col gap-3 lg:justify-between lg:items-center px-6 lg:py-4 pb-4 border-b">
                 <h3 className="text-lg font-semibold">
                   {formatReadableDate(day)}
                 </h3>
@@ -852,7 +852,7 @@ function PlannerPage() {
         onUpdate={handleRentalUpdated}
       />
 
-      <div className="w-96 sticky top-6 h-[calc(100vh-3rem)]">
+      <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
           <Map />
         </div>

@@ -8,7 +8,7 @@ export function ProfileHeader({
   setEdit: (edit: boolean) => void
 }) {
   return (
-    <div className="flex w-full justify-between items-center">
+    <div className="flex sm:flex-row flex-col gap-3 w-full justify-between items-center">
       <div className="flex flex-col justify-center">
         <h1 className="text-xl font-semibold">Profile Settings</h1>
         <p className="">
@@ -16,7 +16,7 @@ export function ProfileHeader({
         </p>
       </div>
       {edit ? (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center w-full sm:w-auto gap-1">
           <Button
             variant="outline"
             type="button"
@@ -27,7 +27,11 @@ export function ProfileHeader({
           <Button type="submit">Save Changes</Button>
         </div>
       ) : (
-        <Button type="button" onClick={() => setEdit(true)}>
+        <Button
+          type="button"
+          onClick={() => setEdit(true)}
+          className="w-full sm:w-auto"
+        >
           Edit Profile
         </Button>
       )}

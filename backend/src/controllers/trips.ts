@@ -11,6 +11,7 @@ const prisma = new PrismaClient();
 // get all trips for a TripAttendee by userId
 export async function getTrips(req: Request, res: Response) {
   const userId = req.params.userId;
+  const id = typeof userId === "string" ? userId : "";
   if (!userId) {
     console.error("getTrips: missing userId in query params", req.query);
     res.status(400).json({ error: "User ID is required" });
@@ -19,7 +20,7 @@ export async function getTrips(req: Request, res: Response) {
   try {
     const tripsAttended = await prisma.tripAttendee.findMany({
       where: {
-        userId: userId,
+        userId: id,
       },
     });
     let trips = [];
@@ -50,6 +51,7 @@ export async function getTrips(req: Request, res: Response) {
 // get all TripAttendees for a Trip by tripId
 export async function getAttendees(req: Request, res: Response) {
   const tripId = req.params.tripId;
+  const id = typeof tripId === "string" ? tripId : "";
   if (!tripId) {
     console.error("getAttendees: missing tripId in request params", req.params);
     res.status(400).json({ error: "Trip ID is required" });
@@ -58,7 +60,7 @@ export async function getAttendees(req: Request, res: Response) {
   try {
     const attendees = await prisma.tripAttendee.findMany({
       where: {
-        tripId: tripId,
+        tripId: id,
       },
     });
     let users = [];
@@ -195,6 +197,7 @@ export async function createTrip(req: Request, res: Response) {
 // update a trip and attendees for the trip
 export async function updateTrip(req: Request, res: Response) {
   const tripId = req.params.tripId;
+  const id = typeof tripId === "string" ? tripId : "";
   const { name, startDate, endDate, attendees, notes } = req.body;
 
   if (!tripId) {
@@ -204,10 +207,10 @@ export async function updateTrip(req: Request, res: Response) {
   }
 
   try {
-    const imageUrl = await getTripImage(tripId);
+    const imageUrl = await getTripImage(id);
     // updates new data
     const trip = await prisma.trip.update({
-      where: { id: tripId },
+      where: { id: id },
       data: {
         name: name || undefined,
         startDate: startDate ? new Date(startDate) : undefined,
@@ -247,6 +250,7 @@ export async function updateTrip(req: Request, res: Response) {
 // Creates a new trip image in memory
 export async function postTripImage(req: Request, res: Response) {
   const tripId = req.params.tripId;
+  const id = typeof tripId === "string" ? tripId : "";
   const image = req.file;
   if (!tripId) {
     console.error(
@@ -258,9 +262,9 @@ export async function postTripImage(req: Request, res: Response) {
   }
 
   try {
-    const imageUrl = await updateTripImage(tripId, image);
+    const imageUrl = await updateTripImage(id, image);
     const imageUpdate = await prisma.trip.update({
-      where: { id: tripId },
+      where: { id: id },
       data: { image: imageUrl },
     });
     res.json({ imageUrl });
@@ -273,6 +277,7 @@ export async function postTripImage(req: Request, res: Response) {
 // Deletes a trip from memory
 export async function deleteTrip(req: Request, res: Response) {
   const tripId = req.params.tripId;
+  const id = typeof tripId === "string" ? tripId : "";
   if (!tripId) {
     console.error("deleteTrip: missing tripId in request params", req.params);
     res.status(400).json({ error: "Trip ID is required" });
@@ -281,11 +286,11 @@ export async function deleteTrip(req: Request, res: Response) {
 
   try {
     await prisma.trip.delete({
-      where: { id: tripId },
+      where: { id: id },
     });
     await prisma.tripAttendee.deleteMany({
       where: {
-        tripId: tripId,
+        tripId: id,
       },
     });
     res.json({ success: true });

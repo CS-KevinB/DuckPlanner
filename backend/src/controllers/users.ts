@@ -45,6 +45,10 @@ export async function getUserImage(req: Request, res: Response) {
     res.status(400).json({ error: "User ID is required" });
     return;
   }
+  if (Array.isArray(userId)) {
+    return res.status(400).json({ error: "Invalid userId" });
+  }
+
   const blob = await handleGetUserImage(userId);
   res.json(blob);
 }
@@ -56,6 +60,9 @@ export async function postUserImage(req: Request, res: Response) {
       console.error("Missing file in request body");
       res.status(400).json({ error: "Missing file in request body" });
       return;
+    }
+    if (Array.isArray(req.params.userId)) {
+      return res.status(400).json({ error: "Invalid userId" });
     }
 
     // delete existing images from vercel storage if any

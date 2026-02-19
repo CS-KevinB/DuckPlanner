@@ -270,7 +270,7 @@ export default function TripForm({
             </Button>
           )
         ) : (
-          <div className="flex w-full justify-end">
+          <div className="flex w-full sm:justify-end">
             <Button className="whitespace-nowrap shrink-0 inline-flex items-center gap-2">
               <span className="flex items-center gap-1">
                 <Plus className="size-4" />

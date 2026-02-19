@@ -74,6 +74,10 @@ export async function updateActivity(req: Request, res: Response) {
     return;
   }
 
+  if (Array.isArray(activityId)) {
+    return res.status(400).json({ error: "Invalid activityId" });
+  }
+
   try {
     const data: any = {};
     if (tripId !== undefined) data.tripId = tripId;
@@ -107,6 +111,10 @@ export async function deleteActivity(req: Request, res: Response) {
     );
     res.status(400).json({ error: "Activity ID is required" });
     return;
+  }
+
+  if (Array.isArray(activityId)) {
+    return res.status(400).json({ error: "Invalid activityId" });
   }
 
   try {

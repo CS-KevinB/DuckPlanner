@@ -90,6 +90,11 @@ export function AddRentalCarDialog({
     e.preventDefault()
     if (!name.trim() || !pickupTime) return
 
+    if (dropoffTime && dropoffTime < pickupTime) {
+      alert('Dropoff time must be after pickup time!')
+      return
+    }
+
     setSaving(true)
     try {
       const pickupTimeIso = pickupTime.toISOString()

@@ -42,7 +42,7 @@ export function AppSidebar() {
     <Sidebar side="left">
       <SidebarHeader>
         <span className="font-semibold text-primary-foreground items-center px-2 text-xl">
-          Journey Planner
+          Duck Planner
         </span>
         <Separator className="bg-border/40" />
       </SidebarHeader>

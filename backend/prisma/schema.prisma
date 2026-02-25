@@ -14,17 +14,15 @@ datasource db {
 }
 
 model User {
-  id             String            @id
-  name           String
-  email          String
-  emailVerified  Boolean           @default(false)
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @default(now()) @updatedAt
-  sessions       Session[]
-  accounts       Account[]
-  preferences    UserPreferences[]
-  trips          Trip[]
-  attendingTrips Trip[]            @relation("TripAttendees")
+  id            String    @id
+  name          String
+  email         String
+  image         String?
+  emailVerified Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
 
   @@unique([email])
   @@map("user")
@@ -78,7 +76,6 @@ model Verification {
 model UserPreferences {
   id        Int      @id @default(autoincrement())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      String
   value     String
   createdAt DateTime @default(now())
@@ -88,94 +85,132 @@ model UserPreferences {
 }
 
 model Trip {
-  id         String     @id @default(cuid())
-  userID     String
-  user       User       @relation(fields: [userID], references: [id], onDelete: Cascade)
+  id         String   @id @default(cuid())
   name       String
   startDate  DateTime
   endDate    DateTime
-  attendees  User[]     @relation("TripAttendees")
   notes      String?
   image      String?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @default(now()) @updatedAt
-  hotels     Hotel[]
-  flights    Flight[]
-  activities Activity[]
-  location   Location?  @relation(fields: [locationId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
   locationId String?
+  flights    Flight[]
+  hotels     Hotel[]
+  activities Activity[]
+  rentalCars RentalCar[]
 
   @@map("trip")
 }
 
+model Event {
+  id         String    @id @default(cuid())
+  tripId     String
+  name       String
+  startTime  DateTime
+  endTime    DateTime?
+  type       EventType
+  locationId String
+  notes      String?
+  cost       Float?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  @@map("event")
+}
+
+enum EventType {
+  HOTEL
+  FLIGHT
+  ACTIVITY
+  RIDESHARE
+  RENTALCAR
+}
+
 model Hotel {
-  id           String   @id @default(cuid())
-  tripId       String
-  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  locationId   String
-  location     Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  name         String
-  roomType     String?
-  checkInDate  DateTime
-  checkOutDate DateTime
-  cost         Float?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  id         String   @id @default(cuid())
+  tripId     String
+  trip       Trip     @relation(fields: [tripId], references: [id])
+  checkIn    DateTime
+  checkOut   DateTime
+  address    String
+  roomNumber String?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@map("hotel")
 }
 
 model Flight {
-  id           String   @id @default(cuid())
-  tripId       String
-  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  locationId   String
-  location     Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  flightNumber String
-  seat         String?
-  takeoffTime  DateTime
-  landingTime  DateTime
-  origin       String
-  destination  String
-  cost         Float?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
-
-  @@map("flight")
+  id            String    @id @default(cuid())
+  tripId        String
+  trip          Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  departureTime DateTime
+  arrivalTime   DateTime?
+  flightNumber  String?
+  seatNumber    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
 model Activity {
-  id         String   @id @default(cuid())
-  tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  locationId String
-  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  name       String
-  startTime  DateTime
-  endTime    DateTime
-  cost       Float?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  id        String    @id @default(cuid())
+  tripId    String
+  trip      Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name      String
+  startTime DateTime?
+  endTime   DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@map("activity")
 }
 
+model Rideshare {
+  id      String @id @default(cuid())
+  eventId String @unique
+  // Carsson to add necessary additional details (e.g., driver name, vehicle info)
+
+  @@map("rideshare")
+}
+
 model Location {
-  id         String     @id @default(cuid())
-  name       String
-  address    String
-  city       String
-  state      String
-  country    String
-  postcode   String
-  latitude   Float
-  longitude  Float
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @default(now()) @updatedAt
-  activities Activity[]
-  flights    Flight[]
-  hotels     Hotel[]
-  trips      Trip[]
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  state     String
+  country   String
+  postcode  String
+  latitude  Float
+  longitude Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@map("location")
+}
+
+model TripAttendee {
+  id        String   @id @default(cuid())
+  userId    String
+  tripId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("trip_attendee")
+}
+
+model RentalCar {
+  id        String    @id @default(cuid())
+  tripId    String
+  trip      Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name      String
+  pickupTime DateTime?
+  dropoffTime   DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("rental_car")
 }

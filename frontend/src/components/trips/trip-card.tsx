@@ -1,13 +1,11 @@
-import React from 'react'
 import { Button } from '@/components/ui/button'
-import { Camera, MoreHorizontal, Archive } from 'lucide-react'
+import { MoreHorizontal, Trash } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -17,32 +15,48 @@ import {
   CardContent,
   CardFooter,
 } from '@/components/ui/card'
-
-interface TripAttendee {
-  id: string
-  name: string
-  email: string
-}
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { User } from '@/lib/types'
+import TripForm from './trip-form'
+import { format } from 'date-fns'
+import { getDateString } from '@/lib/utils'
 
 export interface Trip {
   id: string
   name: string
   startDate: string
   endDate: string
-  attendees?: TripAttendee[]
   notes?: string
   image?: string
 }
 
-interface Props {
-  trip: Trip
-  onEdit: (trip: Trip) => void
-  onArchive?: (trip: Trip) => void
-  onDelete?: (id: string) => void
+async function deleteTrip({ tripId }: { tripId: string }) {
+  const res = await fetch(`/api/trips/${tripId}`, { method: 'DELETE' })
+  if (!res.ok) {
+    throw new Error('Failed to delete trip')
+  }
 }
 
-export default function TripCard({ trip, onEdit, onArchive, onDelete }: Props) {
+export default function TripCard({
+  userId,
+  trip,
+}: {
+  userId: string
+  trip: Trip
+}) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { data: attendees } = useQuery({
+    queryKey: ['trip-attendees', trip.id],
+    queryFn: async () => {
+      const res = await fetch(`/api/trips/attending/${trip.id}`)
+      if (!res.ok) {
+        throw new Error('Failed to fetch trip attendees')
+      }
+      return res.json()
+    },
+  })
 
   const getDuration = (startDate: string, endDate: string) => {
     const start = new Date(startDate)
@@ -52,51 +66,61 @@ export default function TripCard({ trip, onEdit, onArchive, onDelete }: Props) {
     return days === 1 ? '1 day' : `${days} days`
   }
 
-  const formatDate = (dateString: string) =>
-    new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+  const { mutate: handleDelete } = useMutation({
+    mutationFn: deleteTrip,
+    onSuccess: () => {
+      toast.success('Trip deleted successfully')
+      queryClient.invalidateQueries({ queryKey: ['trips', userId] })
+    },
+    onError: (error) => {
+      toast.error('Failed to delete trip')
+      console.error(error)
+    },
+  })
+
+  if (!trip) {
+    return null
+  }
 
   return (
-    <Card key={trip.id} className="h-full flex flex-col pt-0 pb-5">
+    <Card
+      key={trip.id}
+      className="cursor-pointer h-full flex flex-col pt-0 pb-5"
+    >
       <div className="w-full h-40 overflow-hidden rounded-t-xl bg-gray-50 flex items-center justify-center">
-        {trip.image ? (
-          <img
-            src={trip.image}
-            alt={trip.name}
-            className="max-h-40 w-auto object-contain"
-          />
-        ) : (
-          <Button
-            variant="outline"
-            className="w-full h-40 flex items-center justify-center rounded-t-md border-dashed border-gray-200 text-gray-500"
-            onClick={() => onEdit(trip)}
-            aria-label={`Add image for ${trip.name}`}
-          >
-            <div className="flex flex-col items-center gap-2">
-              <Camera className="size-6" />
-              <span className="text-sm">Add image</span>
-            </div>
-          </Button>
-        )}
+        <TripForm userId={userId} initial={trip} attendees={attendees} />
       </div>
 
-      <CardHeader className="pb-2 flex items-start justify-between gap-4">
+      <CardHeader
+        onClick={() => {
+          navigate({
+            to: '/planner/$tripId',
+            params: { tripId: trip.id },
+          })
+        }}
+        className="pb-2 cursor-pointer flex items-start justify-between gap-4"
+      >
         <div>
           <CardTitle className="text-lg">{trip.name}</CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            {formatDate(trip.startDate)} – {formatDate(trip.endDate)} (
+            {getDateString(trip.startDate)} – {getDateString(trip.endDate)} (
             {getDuration(trip.startDate, trip.endDate)})
           </p>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-2 flex-grow">
-        {trip.attendees && trip.attendees.length > 0 && (
+      <CardContent
+        onClick={() => {
+          navigate({
+            to: '/planner/$tripId',
+            params: { tripId: trip.id },
+          })
+        }}
+        className="space-y-2 cursor-pointer grow"
+      >
+        {attendees && attendees.length > 0 && (
           <p className="text-sm">
-            Attendees: {trip.attendees.map((a) => a.name).join(', ')}
+            Attendees: {attendees.map((a: User) => a.name).join(', ')}
           </p>
         )}
 
@@ -108,18 +132,6 @@ export default function TripCard({ trip, onEdit, onArchive, onDelete }: Props) {
       <CardFooter className="px-0">
         <div className="flex gap-2 w-full justify-end pr-5">
           <div className="inline-flex items-center rounded-md overflow-hidden border">
-            <Button
-              className="px-3 py-2 text-sm bg-[var(--white)] text-[var(--dark-blue)] rounded-l-md"
-              onClick={() => {
-                navigate({
-                  to: '/planner/$tripId',
-                  params: { tripId: trip.id },
-                })
-              }}
-            >
-              View plan
-            </Button>
-
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More">
@@ -128,16 +140,12 @@ export default function TripCard({ trip, onEdit, onArchive, onDelete }: Props) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => onEdit(trip)}>
-                    Quick edit
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
-                    onClick={() => (onArchive ? onArchive(trip) : undefined)}
+                    onClick={() => handleDelete({ tripId: trip.id })}
                   >
-                    <Archive className="size-4" />
-                    Archive
+                    <Trash className="size-4 text-red-500" />
+                    Delete
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>

@@ -12,13 +12,16 @@ import {
 } from '../../ui/form'
 import { useFormContext } from 'react-hook-form'
 import { Input } from '../../ui/input'
+import { PutBlobResult } from '@vercel/blob'
 
 export function AccountInformation({
   user,
   edit,
+  imageBlob,
 }: {
   user: User
   edit: boolean
+  imageBlob?: PutBlobResult | null
 }) {
   const { control } = useFormContext()
   return (
@@ -31,16 +34,42 @@ export function AccountInformation({
           </div>
           <div className="flex items-center gap-2">
             <Avatar className="h-15 w-15">
-              <AvatarImage src={user.image ?? ''} />
+              <AvatarImage src={imageBlob?.url ?? ''} />
               <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
             </Avatar>
             {edit && (
-              <Button variant="outline" type="button" size="sm">
-                <div className="flex items-center gap-1">
-                  <Camera className="w-4 h-4" />
-                  Change Photo
-                </div>
-              </Button>
+              <FormField
+                control={control}
+                name="user.imageFile"
+                render={({ field: { value: _unused, ...field } }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="relative">
+                        <label
+                          className="flex justify-center items-center cursor-pointer border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 py-2 text-sm font-medium transition-all duration-200 h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5"
+                          htmlFor="user.imageFile"
+                        >
+                          <Camera className="w-4 h-4" />
+                          Change Photo
+                          <Input
+                            type="file"
+                            id="user.imageFile"
+                            placeholder="Enter text..."
+                            className="hidden"
+                            {...field}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.files && e.target.files[0],
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             )}
           </div>
           <FormField

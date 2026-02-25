@@ -27,7 +27,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 
 const schema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long')
+    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+    .regex(/[0-9]/, 'Password must contain at least one number'),
   name: z.string().min(1),
 })
 
@@ -46,7 +50,7 @@ export function SignUp() {
           navigate({ to: '/' })
         },
         onError: (ctx) => {
-          alert(ctx.error.message)
+          throw ctx.error
         },
       },
     )
@@ -56,8 +60,8 @@ export function SignUp() {
     onSuccess: () => {
       toast.success('User created successfully')
     },
-    onError: (error) => {
-      toast.error('Failed to create user')
+    onError: (error: any) => {
+      toast.error(error?.message ?? 'Failed to create user')
       console.error(error)
     },
   })
@@ -212,7 +216,7 @@ export function SignUp() {
                 <Link to="/">
                   <Button
                     variant="ghost"
-                    className="px-0 cursor-pointer group"
+                    className="px-0 cursor-pointer hover:bg-background hover:text-current group"
                     type="button"
                   >
                     <span className="group-hover:underline underline-offset-2">

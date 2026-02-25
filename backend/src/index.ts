@@ -1,3 +1,6 @@
+/**
+ * index.ts - main server file for routes, better-auth, and express
+ */
 import express, { Application } from "express";
 import cors, { CorsOptions } from "cors";
 import Routes from "./routes/index.js";

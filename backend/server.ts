@@ -1,3 +1,7 @@
+/**
+ * server.ts - main server file for express
+ */
+import "dotenv/config";
 import express, { Application } from "express";
 import Server from "./src/index.js";
 

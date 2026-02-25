@@ -69,9 +69,43 @@ Run the following command:
 yarn start
 ```
 
+## Linting & Formatting
+
+This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
+
+```bash
+yarn run lint
+yarn run format
+yarn run check
+```
+
+ESLint and Prettier are set up to run automatically as pre-commit hooks with Husky.
+
+# Testing
+
+The unit tests are in `/frontend/test` and `/backend/test`.
+
+The behavioral tests are in `/cypress/e2e`.
+
+## Testing Technology
+
+This repo uses [Vitest](https://vitest.dev/) for unit tests and [Cypress](https://www.cypress.io/) for behavioral tests. Both will be installed automatically when you run `yarn` or `yarn install`.
+
+For the backend unit tests, we need a setup file to ensure the tests have access to environment variables. Copy the `vitest.setup.example.ts` file to `vitest.setup.ts` and add the values from your `.env` file.
+
+## Running Tests
+
+Run the command `yarn test` to run all unit tests.
+
+To run backend unit tests only, run `yarn test:backend`.
+
+To run frontend unit tests only, run `yarn test:frontend`.
+
+To run behavioral tests, run `yarn cypress open` while your local development server is running to open the Cypress UI, select end-to-end tests, your testing browser (we use Chrome), and select the test schemes you want to run.
+
 # Contributing
 
-When you are ready to contribute, you can create a pull request
+When you are ready to contribute, you can create a pull request.
 
 # Deployment
 
@@ -85,6 +119,6 @@ vercel --prod
 
 - Kinsey Williams - kinseyaw@email.sc.edu
 - Risha Patel - rishap@email.sc.edu
-- Kevin Buie - buiek@email.sc.edu / 2kevinbe@gmail.com
+- Kevin Buie - buiek@email.sc.edu
 - Carson Sessoms - sessomsc@email.sc.edu
 - Christian Ruff- cr67@email.sc.edu

@@ -1,3 +1,7 @@
+/**
+ * Deletes the build directory and all its contents, then deletes all .js files
+ * in the src directory.
+ */
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";

@@ -10,7 +10,7 @@ import {
 import { Plus } from 'lucide-react'
 
 interface Props {
-  onSelect: (type: 'event' | 'flight' | 'hotel' | 'activity') => void
+  onSelect: (type: 'event' | 'flight' | 'hotel' | 'activity' | 'rental') => void
 }
 
 export function AddEventDropdown({ onSelect }: Props) {
@@ -22,10 +22,7 @@ export function AddEventDropdown({ onSelect }: Props) {
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="w-40" align="end">
-        <DropdownMenuItem onClick={() => onSelect('event')}>
-          Event
-        </DropdownMenuItem>
+      <DropdownMenuContent>
         <DropdownMenuItem onClick={() => onSelect('flight')}>
           Flight
         </DropdownMenuItem>
@@ -34,6 +31,9 @@ export function AddEventDropdown({ onSelect }: Props) {
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onSelect('activity')}>
           Activity
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onSelect('rental')}>
+          Rental Car
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

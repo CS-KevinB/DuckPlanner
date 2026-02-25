@@ -14,8 +14,8 @@ function RouteComponent() {
   if (!user) return null
 
   return (
-    <div className=" w-full mx-20 py-8">
-      <TripsView />
+    <div className=" w-full mx-14 py-8">
+      <TripsView userId={user.id} />
     </div>
   )
 }

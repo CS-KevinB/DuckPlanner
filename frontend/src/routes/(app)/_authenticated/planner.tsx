@@ -10,8 +10,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-import { eventPlan } from '@/components/planner/eventPlan'
-
 export const Route = createFileRoute('/(app)/_authenticated/planner')({
   component: PlannerPage,
 })
@@ -31,7 +29,7 @@ function PlannerPage() {
   const navigate = useNavigate()
 
   const params = useParams({ strict: false })
-  const selectedTripId = params.tripId
+  const selectedTripId = params.tripId as string | undefined
 
   const [trips, setTrips] = useState<Trip[]>([])
 
@@ -39,9 +37,21 @@ function PlannerPage() {
     if (!user) return
 
     const loadTrips = async () => {
-      const res = await fetch(`/api/trips?userId=${user.id}`)
-      const tripsData = await res.json()
-      setTrips(tripsData)
+      try {
+        const res = await fetch(`/api/trips/attendees/${user.id}`)
+
+        if (!res.ok) {
+          console.error('Failed to load trips', res.status, await res.text())
+          setTrips([])
+          return
+        }
+
+        const tripsData: Trip[] = await res.json()
+        setTrips(tripsData)
+      } catch (err) {
+        console.error('Error loading trips', err)
+        setTrips([])
+      }
     }
 
     loadTrips()
@@ -50,10 +60,10 @@ function PlannerPage() {
   if (!user) return null
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full mx-14 py-8 flex flex-col gap-1">
       {!selectedTripId && (
         <>
-          <h1 className="text-2xl font-bold">Select a Trip</h1>
+          <h1 className="text-xl font-semibold">Select a Trip</h1>
 
           <Select
             onValueChange={(tripId) =>
@@ -63,8 +73,8 @@ function PlannerPage() {
               })
             }
           >
-            <SelectTrigger className="w-[300px]">
-              <SelectValue placeholder="Choose trip" />
+            <SelectTrigger className="w-75">
+              <SelectValue placeholder="Choose a trip" />
             </SelectTrigger>
 
             <SelectContent>

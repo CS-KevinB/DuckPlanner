@@ -19,6 +19,8 @@ const schema = z.object({
   user: z.object({
     name: z.string(),
     email: z.string().email(),
+    lastName: z.string().optional(),
+    phoneNumber: z.string().optional(),
     image: z.string().optional(),
     imageFile: z
       .instanceof(File)
@@ -198,6 +200,8 @@ export function ProfileForm({ user }: { user: User }) {
     values: {
       user: {
         name: user.name,
+        lastName: user.lastName ?? '',
+        phoneNumber: user.phoneNumber ?? '',
         email: user.email,
         image: blob?.url || '',
       },

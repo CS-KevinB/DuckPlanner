@@ -28,6 +28,10 @@ export interface Activity {
   startTime?: string | null
   endTime?: string | null
   notes?: string | null
+
+  location?: string | null
+  lat?: number | null
+  lng?: number | null
 }
 
 interface AddActivityDialogProps {
@@ -52,6 +56,7 @@ export function AddActivityDialog({
   const isEditing = !!editingActivity
 
   const [name, setName] = React.useState('')
+  const [location, setLocation] = React.useState('')
   const [startTime, setStartTime] = React.useState<Date | null>(defaultDate)
   const [endTime, setEndTime] = React.useState<Date | null>(null)
   const [notes, setNotes] = React.useState('')
@@ -62,6 +67,7 @@ export function AddActivityDialog({
 
     if (isEditing && editingActivity) {
       setName(editingActivity.name)
+      setLocation(editingActivity.location ?? '')
       setStartTime(
         editingActivity.startTime
           ? new Date(editingActivity.startTime)
@@ -73,6 +79,7 @@ export function AddActivityDialog({
       setNotes(editingActivity.notes ?? '')
     } else {
       setName('')
+      setLocation('')
       setStartTime(defaultDate)
       setEndTime(null)
       setNotes('')
@@ -92,6 +99,7 @@ export function AddActivityDialog({
     try {
       const startTimeIso = startTime.toISOString()
       const endTimeIso = endTime ? endTime.toISOString() : null
+      const locationValue = location.trim() || null
 
       if (isEditing && editingActivity && onUpdate) {
         // PUT /api/activities/:id
@@ -101,6 +109,7 @@ export function AddActivityDialog({
           body: JSON.stringify({
             tripId: editingActivity.tripId,
             name: name.trim(),
+            location: locationValue,
             startTime: startTimeIso,
             endTime: endTimeIso,
             notes: notes.trim() || null,
@@ -121,6 +130,7 @@ export function AddActivityDialog({
           body: JSON.stringify({
             tripId,
             name: name.trim(),
+            location: locationValue,
             startTime: startTimeIso,
             endTime: endTimeIso,
             notes: notes.trim() || null,
@@ -180,6 +190,15 @@ export function AddActivityDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Location (optional)</Label>
+              <Input
+                placeholder="e.g., Mumbai, India"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
               />
             </div>
 

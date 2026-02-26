@@ -470,7 +470,33 @@ function PlannerPage() {
       </div>
     )
   }
-
+  const mapPins = (events ?? [])
+    .filter((ev) => {
+      if (ev.type === 'flight') return !ev.id.endsWith('-landing')
+      if (ev.type === 'hotel') return !ev.id.endsWith('-checkout')
+      if (ev.type === 'activity') return !ev.id.endsWith('-end')
+      if (ev.type === 'rental') return !ev.id.endsWith('-dropoff')
+      return true
+    })
+    .flatMap((ev) => {
+      if (ev.type === 'activity') {
+        const d = ev.details as Activity
+        if (d?.lat == null || d?.lng == null) return []
+        return [
+          {
+            id: d.id,
+            name: d.name ?? ev.title,
+            type: 'activity' as const,
+            location: d.location,
+            lat: d.lat,
+            lng: d.lng,
+            time: d.startTime ?? ev.time,
+          },
+        ]
+      }
+      return []
+    })
+    .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
   const eventsByDay: Record<string, PlannerEvent[]> = {}
   daysBetween.forEach((day) => {
@@ -854,7 +880,7 @@ function PlannerPage() {
 
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
-          <Map />
+          <Map pins={mapPins} />
         </div>
       </div>
     </div>

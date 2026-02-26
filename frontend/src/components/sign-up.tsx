@@ -40,6 +40,7 @@ const schema = z.object({
       /^(\+?\d{1,3}-)?\d{3}-\d{3}-\d{4}$/,
       'Phone number must be in format 777-777-7777 or +1-777-777-7777',
     )
+    .or(z.literal(''))
     .optional(),
 })
 
@@ -180,11 +181,11 @@ export function SignUp() {
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Last name</FormLabel>
+                        <FormLabel>Last name (optional)</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
-                            placeholder="Last Name"
+                            placeholder=""
                             className="text-foreground"
                           />
                         </FormControl>
@@ -215,11 +216,11 @@ export function SignUp() {
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Phone number (area code optional)</FormLabel>
+                        <FormLabel>Phone number (optional)</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
-                            placeholder="777-777-7777"
+                            placeholder=""
                             className="text-foreground"
                           />
                         </FormControl>

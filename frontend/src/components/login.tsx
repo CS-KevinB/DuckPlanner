@@ -40,7 +40,8 @@ export function Login() {
   })
   async function onSubmit(data: z.infer<typeof schema>) {
     const { email, password } = data
-    await authClient.signIn.email({
+    //await authClient.signIn.email({
+    const result = await authClient.signIn.email({
       email,
       password,
       /**
@@ -58,6 +59,61 @@ export function Login() {
         },
       },
     })
+    // try to save optional lastName / phoneNumber after the sign-in completes
+    try {
+      // Try to extract a userId from common authClient response shapes (if available)
+      const signInResult = (result as any) ?? undefined
+      const userId =
+        signInResult?.user?.id ||
+        signInResult?.data?.user?.id ||
+        signInResult?.id ||
+        signInResult?.user_id ||
+        null
+
+      // If signIn didn't return an ID, skip saving profile extras
+      if (!userId) {
+        // nothing we can attach to — silently skip
+        return
+      }
+
+      // read optional values from the same form instance (supports both flat and nested shapes)
+      const fv = form.getValues() as any
+      const lastName = (fv?.lastName ?? fv?.user?.lastName) as
+        | string
+        | undefined
+      const phoneNumber = (fv?.phoneNumber ?? fv?.user?.phoneNumber) as
+        | string
+        | undefined
+
+      // If lastName present and non-empty → POST it
+      if (typeof lastName === 'string' && lastName.trim() !== '') {
+        try {
+          await fetch(`/api/users/${encodeURIComponent(userId)}/lastname`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lastName: lastName.trim() }),
+          })
+        } catch (err) {
+          console.error('Failed to POST lastName:', err)
+        }
+      }
+
+      // If phoneNumber present and non-empty → POST it
+      if (typeof phoneNumber === 'string' && phoneNumber.trim() !== '') {
+        try {
+          await fetch(`/api/users/${encodeURIComponent(userId)}/phonenumber`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phoneNumber: phoneNumber.trim() }),
+          })
+        } catch (err) {
+          console.error('Failed to POST phoneNumber:', err)
+        }
+      }
+    } catch (err) {
+      // guard: don't let these extra requests break sign-in UX
+      console.error('post-signin profile update error:', err)
+    }
   }
   return (
     <div className="min-h-screen flex w-full">

@@ -57,7 +57,6 @@ function makePinIcon(color: string, size = 28) {
   })
 }
 
-// Larger star/home icon for the trip destination
 const TRIP_ICON = L.divIcon({
   html: `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
     <circle cx="19" cy="19" r="17" fill="#0f172a" stroke="#fff" stroke-width="3"/>

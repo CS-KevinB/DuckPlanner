@@ -184,9 +184,8 @@ export function AddActivityDialog({
           <div className="space-y-4 py-2">
             {/* Activity Name */}
             <div className="space-y-2">
-              <Label>Activity Name</Label>
+              <Label>Activity</Label>
               <Input
-                placeholder="e.g., Museum Tour, Hiking, Dinner"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -194,9 +193,8 @@ export function AddActivityDialog({
             </div>
 
             <div className="space-y-2">
-              <Label>Location (optional)</Label>
+              <Label>Location</Label>
               <Input
-                placeholder="e.g., Mumbai, India"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />

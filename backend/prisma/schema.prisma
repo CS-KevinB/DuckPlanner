@@ -99,7 +99,9 @@ model Trip {
   activities Activity[]
   rentalCars RentalCar[]
   
-
+  destination String?
+  lat         Float?
+  lng         Float?
   @@map("trip")
 }
 
@@ -152,6 +154,13 @@ model Flight {
   seatNumber    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  departureAirport String?
+  arrivalAirport   String?
+  departureLat     Float?
+  departureLng     Float?
+  arrivalLat       Float?
+  arrivalLng       Float?
 }
 
 model Activity {

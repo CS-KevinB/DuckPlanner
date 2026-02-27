@@ -49,10 +49,10 @@ function makePinIcon(color: string, size = 28) {
   })
 }
 
-const FLIGHT_ICON = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="38" viewBox="0 0 24 24">
-    <path fill="${TYPE_COLOR.flight}" stroke="#fff" stroke-width="1.5"
-      d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9L2 14v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L13 19v-5.5z"/>
+const TRIP_ICON = L.divIcon({
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
+    <circle cx="19" cy="19" r="17" fill="#0f172a" stroke="#fff" stroke-width="3"/>
+    <text x="19" y="25" text-anchor="middle" font-size="18" fill="#fff">⌂</text>
   </svg>`,
   className: '',
   iconSize: [30, 38],

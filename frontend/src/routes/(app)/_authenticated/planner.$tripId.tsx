@@ -1030,7 +1030,7 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
     {
       id: hotel.id!,
       type: 'hotel',
-      title: 'Check-in - Hotel',
+      title: 'Check-in',
       time: hotel.checkIn,
       location: hotel.address,
       details: hotel,
@@ -1038,7 +1038,7 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
     {
       id: `${hotel.id}-checkout`,
       type: 'hotel',
-      title: 'Check-out - Hotel',
+      title: 'Check-out',
       time: hotel.checkOut,
       location: hotel.address,
       details: hotel,
@@ -1051,17 +1051,9 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
     {
       id: activity.id!,
       type: 'activity',
-      title: `${activity.name}`,
+      title: activity.name,
       time: activity.startTime ?? day,
-      location: undefined,
-      details: activity,
-    },
-    {
-      id: `${activity.id!}`,
-      type: 'activity',
-      title: `${activity.name}`,
-      time: activity.endTime ?? activity.startTime ?? day,
-      location: undefined,
+      location: activity.location ?? undefined,
       details: activity,
     },
   ]
@@ -1093,3 +1085,51 @@ function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {
     (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),
   )
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

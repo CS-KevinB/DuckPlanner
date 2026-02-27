@@ -37,6 +37,7 @@
 // }
 
 // cypress/support/commands.ts
+import { User } from "better-auth";
 import { createAuthClient } from "better-auth/react";
 
 const authClient = createAuthClient({
@@ -49,6 +50,15 @@ declare global {
     interface Chainable {
       seedUser(email: string, password: string, name: string): Chainable<void>;
       loginProgrammatic(email: string, password: string): Chainable<void>;
+      getUser(): Chainable<User | undefined>;
+      addTrip(
+        userId: string,
+        name: string,
+        startDate: string,
+        endDate: string,
+        notes: string,
+        attendees: string[],
+      ): Chainable<void>;
     }
   }
 }
@@ -75,5 +85,27 @@ Cypress.Commands.add("loginProgrammatic", (email, password) => {
     }
   });
 });
+
+Cypress.Commands.add("getUser", () => {
+  return authClient.useSession().data?.user;
+});
+
+Cypress.Commands.add(
+  "addTrip",
+  (userId, name, startDate, endDate, attendees, notes) => {
+    cy.request({
+      method: "POST",
+      url: "http://localhost:3000/api/trips",
+      body: {
+        userId,
+        name,
+        startDate,
+        endDate,
+        notes,
+        attendees,
+      },
+    });
+  },
+);
 
 export {};

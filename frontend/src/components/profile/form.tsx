@@ -191,6 +191,7 @@ export function ProfileForm({ user }: { user: User }) {
       return response.json()
     },
   })
+
   // useMutation SETTER
   const { mutate: changeImage } = useMutation({
     mutationFn: updateUserImage,

@@ -302,9 +302,6 @@ export function ProfileForm({ user }: { user: User }) {
   async function onSubmit(data: z.infer<typeof schema>) {
     const dirtyFields = form.formState.dirtyFields
     setEdit(false)
-    console.log('lastname', dirtyFields.user?.lastName)
-    console.log('phoneNumber', dirtyFields.user?.phoneNumber)
-
     try {
       if (dirtyFields.user?.name && data.user.name) {
         changeName({ name: data.user.name })

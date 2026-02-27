@@ -33,15 +33,6 @@ const schema = z.object({
     .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
     .regex(/[0-9]/, 'Password must contain at least one number'),
   name: z.string().min(1),
-  lastName: z.string().optional(),
-  phoneNumber: z
-    .string()
-    .regex(
-      /^(\+?\d{1,3}-)?\d{3}-\d{3}-\d{4}$/,
-      'Phone number must be in format 777-777-7777 or +1-777-777-7777',
-    )
-    .or(z.literal(''))
-    .optional(),
 })
 
 export function SignUp() {
@@ -82,8 +73,6 @@ export function SignUp() {
       email: '',
       password: '',
       name: '',
-      lastName: '',
-      phoneNumber: '',
     },
   })
 
@@ -177,23 +166,6 @@ export function SignUp() {
                     )}
                   />
                   <FormField
-                    name="lastName"
-                    control={form.control}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Last name (optional)</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder=""
-                            className="text-foreground"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
                     name="email"
                     control={form.control}
                     render={({ field }) => (
@@ -204,23 +176,6 @@ export function SignUp() {
                             {...field}
                             type="email"
                             placeholder="you@example.com"
-                            className="text-foreground"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    name="phoneNumber"
-                    control={form.control}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Phone number (optional)</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder=""
                             className="text-foreground"
                           />
                         </FormControl>

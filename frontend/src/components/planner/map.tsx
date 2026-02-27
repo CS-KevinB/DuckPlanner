@@ -30,14 +30,6 @@ const TYPE_LABEL: Record<PinType, string> = {
   trip: 'Trip',
 }
 
-const TYPE_DOT: Record<PinType, string> = {
-  activity: 'bg-purple-600',
-  hotel: 'bg-green-600',
-  flight: 'bg-blue-600',
-  rental: 'bg-orange-600',
-  trip: 'bg-slate-900',
-}
-
 function makePinIcon(color: string, size = 28) {
   const h = Math.round(size * 1.28)
   const r = Math.round(size * 0.18)
@@ -57,24 +49,23 @@ function makePinIcon(color: string, size = 28) {
   })
 }
 
-// Larger star/home icon for the trip destination
-const TRIP_ICON = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
-    <circle cx="19" cy="19" r="17" fill="#0f172a" stroke="#fff" stroke-width="3"/>
-    <text x="19" y="25" text-anchor="middle" font-size="18" fill="#fff">⌂</text>
+const FLIGHT_ICON = L.divIcon({
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="38" viewBox="0 0 24 24">
+    <path fill="${TYPE_COLOR.flight}" stroke="#fff" stroke-width="1.5"
+      d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9L2 14v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L13 19v-5.5z"/>
   </svg>`,
   className: '',
-  iconSize: [38, 38],
-  iconAnchor: [19, 38],
+  iconSize: [30, 38],
+  iconAnchor: [15, 38],
   popupAnchor: [0, -40],
 })
 
 const ICONS: Record<PinType, L.DivIcon> = {
   activity: makePinIcon(TYPE_COLOR.activity),
   hotel: makePinIcon(TYPE_COLOR.hotel),
-  flight: makePinIcon(TYPE_COLOR.flight),
+  flight: FLIGHT_ICON,
   rental: makePinIcon(TYPE_COLOR.rental),
-  trip: TRIP_ICON,
+  trip: makePinIcon('#4e6bec'),
 }
 
 export default function Map({ pins }: { pins: MapPin[] }) {
@@ -92,7 +83,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
   })
   const [showPath, setShowPath] = useState(false)
 
-  // Init map once
   useEffect(() => {
     if (mapRef.current) return
     const container = document.getElementById('trip-map')
@@ -111,7 +101,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     }
   }, [])
 
-  // Redraw markers
   useEffect(() => {
     const map = mapRef.current
     const layer = layerRef.current
@@ -146,6 +135,7 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     }
   }, [pins, visible])
 
+  // Route drawing
   useEffect(() => {
     const map = mapRef.current
     const pathLayer = pathLayerRef.current
@@ -164,7 +154,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
 
     if (sorted.length < 2) return
 
-    // Draw segments between consecutive pins, colored by origin type
     for (let i = 0; i < sorted.length - 1; i++) {
       const a = sorted[i]
       const b = sorted[i + 1]
@@ -174,7 +163,7 @@ export default function Map({ pins }: { pins: MapPin[] }) {
           [b.lat!, b.lng!],
         ],
         {
-          color: TYPE_COLOR[a.type],
+          color: '#4b44ce',
           weight: 2.5,
           opacity: 0.7,
           dashArray: '6 5',
@@ -195,7 +184,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     })
   }, [showPath, pins])
 
-  // Which types actually have pins (to avoid showing empty toggles)
   const presentTypes = allTypes.filter((t) =>
     pins.some((p) => p.type === t && p.lat != null && p.lng != null),
   )
@@ -209,7 +197,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
         flexDirection: 'column',
       }}
     >
-      {/* ── Toolbar ── */}
       <div
         style={{
           padding: '6px 10px',
@@ -221,7 +208,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
           alignItems: 'center',
         }}
       >
-        {/* Layer toggles */}
         {presentTypes.map((t) => (
           <button
             key={t}
@@ -245,7 +231,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
           </button>
         ))}
 
-        {/* Divider */}
         {presentTypes.length > 0 && (
           <div
             style={{
@@ -257,7 +242,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
           />
         )}
 
-        {/* Trip path toggle */}
         <button
           onClick={() => setShowPath((v) => !v)}
           style={{

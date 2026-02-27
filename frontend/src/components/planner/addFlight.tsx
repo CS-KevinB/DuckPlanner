@@ -11,13 +11,7 @@ import {
   PopoverContent,
 } from '@/components/ui/popover'
 import { Calendar } from '@/components/ui/calendar'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
 export interface Flight {
@@ -27,6 +21,13 @@ export interface Flight {
   arrivalTime?: string | null
   flightNumber?: string
   seatNumber?: string
+
+  departureAirport?: string | null
+  arrivalAirport?: string | null
+  departureLat?: number | null
+  departureLng?: number | null
+  arrivalLat?: number | null
+  arrivalLng?: number | null
 }
 
 interface AddFlightDialogProps {
@@ -54,6 +55,10 @@ export function AddFlightDialog({
     defaultDate,
   )
   const [arrivalDate, setArrivalDate] = React.useState<Date | null>(null)
+
+  const [departureAirport, setDepartureAirport] = React.useState('')
+  const [arrivalAirport, setArrivalAirport] = React.useState('')
+
   const [flightNumber, setFlightNumber] = React.useState('')
   const [seatNumber, setSeatNumber] = React.useState('')
   const [saving, setSaving] = React.useState(false)
@@ -69,75 +74,23 @@ export function AddFlightDialog({
       )
       setFlightNumber(editingFlight.flightNumber ?? '')
       setSeatNumber(editingFlight.seatNumber ?? '')
+
+      setDepartureAirport(editingFlight.departureAirport ?? '')
+      setArrivalAirport(editingFlight.arrivalAirport ?? '')
     } else {
       setDepartureDate(defaultDate)
       setArrivalDate(null)
       setFlightNumber('')
       setSeatNumber('')
+
+      setDepartureAirport('')
+      setArrivalAirport('')
     }
   }, [open, isEditing, editingFlight, defaultDate])
 
   const formatDateTimeButton = (value: Date | null) => {
     if (!value) return 'Select date & time'
     return format(value, 'Pp')
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!departureDate) return
-
-    setSaving(true)
-    try {
-      const departureIso = departureDate.toISOString()
-      const arrivalIso = arrivalDate ? arrivalDate.toISOString() : null
-
-      if (isEditing && editingFlight && onUpdate) {
-        // PUT /api/flights/:id
-        const res = await fetch(`/api/flights/${editingFlight.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tripId: editingFlight.tripId,
-            departureTime: departureIso,
-            arrivalTime: arrivalIso,
-            flightNumber: flightNumber || null,
-            seatNumber: seatNumber || null,
-          }),
-        })
-
-        if (!res.ok) {
-          console.error('Failed to update flight', await res.text())
-        } else {
-          const updated: Flight = await res.json()
-          onUpdate(updated)
-        }
-      } else {
-        // POST /api/flights
-        const res = await fetch('/api/flights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tripId,
-            departureTime: departureIso,
-            arrivalTime: arrivalIso,
-            flightNumber: flightNumber || null,
-            seatNumber: seatNumber || null,
-          }),
-        })
-
-        if (!res.ok) {
-          console.error('Failed to create flight', await res.text())
-          return
-        }
-
-        const created: Flight = await res.json()
-        onAdd(created)
-      }
-
-      onOpenChange(false)
-    } finally {
-      setSaving(false)
-    }
   }
 
   const updateDateWithTime = (baseDate: Date | null, newDate: Date): Date => {
@@ -160,12 +113,69 @@ export function AddFlightDialog({
     return d
   }
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!departureDate) return
+
+    setSaving(true)
+    try {
+      const departureIso = departureDate.toISOString()
+      const arrivalIso = arrivalDate ? arrivalDate.toISOString() : null
+
+      const payload = {
+        tripId: isEditing && editingFlight ? editingFlight.tripId : tripId,
+        departureTime: departureIso,
+        arrivalTime: arrivalIso,
+        flightNumber: flightNumber || null,
+        seatNumber: seatNumber || null,
+
+        departureAirport: departureAirport || null,
+        arrivalAirport: arrivalAirport || null,
+      }
+
+      if (isEditing && editingFlight && onUpdate) {
+        // PUT /api/flights/:id
+        const res = await fetch(`/api/flights/${editingFlight.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+
+        if (!res.ok) {
+          console.error('Failed to update flight', await res.text())
+        } else {
+          const updated: Flight = await res.json()
+          onUpdate(updated)
+        }
+      } else {
+        // POST /api/flights
+        const res = await fetch('/api/flights', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+
+        if (!res.ok) {
+          console.error('Failed to create flight', await res.text())
+          return
+        }
+
+        const created: Flight = await res.json()
+        onAdd(created)
+      }
+
+      onOpenChange(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 py-2">
-            {/* Departure */}
+            {/* Departure time */}
             <div className="space-y-2">
               <Label>Departure Time</Label>
               <Popover>
@@ -210,7 +220,7 @@ export function AddFlightDialog({
               </Popover>
             </div>
 
-            {/* Arrival */}
+            {/* Arrival time */}
             <div className="space-y-2">
               <Label>Arrival Time</Label>
               <Popover>
@@ -255,6 +265,24 @@ export function AddFlightDialog({
                   </div>
                 </PopoverContent>
               </Popover>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Departure Airport / City</Label>
+              <Input
+                placeholder="CLT / Charlotte Airport"
+                value={departureAirport}
+                onChange={(e) => setDepartureAirport(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Arrival Airport / City</Label>
+              <Input
+                placeholder="JFK / New York"
+                value={arrivalAirport}
+                onChange={(e) => setArrivalAirport(e.target.value)}
+              />
             </div>
 
             {/* Flight number */}

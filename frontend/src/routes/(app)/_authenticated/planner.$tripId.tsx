@@ -128,7 +128,7 @@ function PlannerPage() {
                 ...eventsFromActivity(
                   activity,
                   activity.startTime ||
-                    selectedTrip?.startDate ||
+                    match?.startDate ||
                     new Date().toISOString(),
                 ),
               ),
@@ -150,6 +150,87 @@ function PlannerPage() {
     loadTripsFlightsHotelsActivitiesRentals()
   }, [user, tripId])
 
+  // ------------------- Derive map pins from all event types -------------------
+
+  const st: any = selectedTrip
+
+  const tripPin =
+    st && st.lat != null && st.lng != null
+      ? [
+          {
+            id: `trip-${st.id}`,
+            name: st.destination || st.name,
+            type: 'trip' as const,
+            location: null,
+            lat: st.lat as number,
+            lng: st.lng as number,
+            time: st.startDate,
+          },
+        ]
+      : []
+
+  const mapPins = (events ?? [])
+    .filter((ev) => {
+      if (ev.type === 'flight') return !ev.id.endsWith('-landing')
+      if (ev.type === 'hotel') return !ev.id.endsWith('-checkout')
+      if (ev.type === 'activity') return !ev.id.endsWith('-end')
+      if (ev.type === 'rental') return !ev.id.endsWith('-dropoff')
+      return true
+    })
+    .flatMap((ev) => {
+      if (ev.type === 'activity') {
+        const d = ev.details as Activity
+        if (d?.lat == null || d?.lng == null) return []
+        return [
+          {
+            id: d.id,
+            name: d.name ?? ev.title,
+            type: 'activity' as const,
+            location: d.location,
+            lat: d.lat,
+            lng: d.lng,
+            time: d.startTime ?? ev.time,
+          },
+        ]
+      }
+
+      if (ev.type === 'flight') {
+        const f = ev.details as any
+
+        const pins: any[] = []
+
+        if (f?.departureLat != null && f?.departureLng != null) {
+          pins.push({
+            id: `${f.id}-dep`,
+            name: `Flight ${f.flightNumber ?? ''} Departure`.trim(),
+            type: 'flight' as const,
+            location: f.departureAirport ?? null,
+            lat: f.departureLat,
+            lng: f.departureLng,
+            time: f.departureTime ?? ev.time,
+          })
+        }
+
+        if (f?.arrivalLat != null && f?.arrivalLng != null) {
+          pins.push({
+            id: `${f.id}-arr`,
+            name: `Flight ${f.flightNumber ?? ''} Arrival`.trim(),
+            type: 'flight' as const,
+            location: f.arrivalAirport ?? null,
+            lat: f.arrivalLat,
+            lng: f.arrivalLng,
+            time: f.arrivalTime ?? ev.time,
+          })
+        }
+
+        return pins
+      }
+
+      // (optional later) hotels/rentals pins
+      return []
+    })
+    .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
+
   // ------------------- Handlers -------------------
 
   const handleFlightAdded = (flight: Flight) => {
@@ -167,14 +248,12 @@ function PlannerPage() {
   const handleDeleteFlight = async (eventId: string) => {
     if (!selectedTrip) return
 
-    // Extract the real flight ID (removes -landing if present)
     const flightId = eventId.replace(/-landing$/, '')
 
     try {
       const res = await fetch(`/api/flights/${flightId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete flight')
 
-      // Refetch all relevant events
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -247,7 +326,6 @@ function PlannerPage() {
   const handleDeleteActivity = async (eventId: string) => {
     if (!selectedTrip) return
 
-    // Extract the real activity ID (removes -end if present)
     const activityId = eventId.replace(/-end$/, '')
 
     try {
@@ -256,7 +334,6 @@ function PlannerPage() {
       })
       if (!res.ok) throw new Error('Failed to delete activity')
 
-      // Refetch all events for the trip
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -321,14 +398,12 @@ function PlannerPage() {
   const handleDeleteHotel = async (eventId: string) => {
     if (!selectedTrip) return
 
-    // Extract the real hotel ID (removes -checkout if present)
     const hotelId = eventId.replace(/-checkout$/, '')
 
     try {
       const res = await fetch(`/api/hotels/${hotelId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete hotel')
 
-      // Refetch all events for the trip
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -396,7 +471,6 @@ function PlannerPage() {
   const handleDeleteRental = async (eventId: string) => {
     if (!selectedTrip) return
 
-    // Extract the real rental ID
     const rentalId = eventId.replace(/-(pickup|dropoff)$/, '')
 
     try {
@@ -405,7 +479,6 @@ function PlannerPage() {
       })
       if (!res.ok) throw new Error('Failed to delete rental')
 
-      // refetch all events for the trip
       const [flightsRes, hotelsRes, activitiesRes, rentalsRes] =
         await Promise.all([
           fetch(`/api/flights/trip/${selectedTrip.id}`),
@@ -560,7 +633,9 @@ function PlannerPage() {
                     ? 'bg-green-50 border-green-100 hover:bg-green-100'
                     : ev.type === 'activity'
                       ? 'bg-purple-50 border-purple-100 hover:bg-purple-100'
-                      : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
+                      : ev.type === 'rental'
+                        ? 'bg-orange-50 border-orange-100 hover:bg-orange-100'
+                        : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
 
                   return (
                     <div
@@ -649,6 +724,7 @@ function PlannerPage() {
                             </button>
                           </div>
                         )}
+
                         {ev.type === 'rental' && (
                           <div className="flex items-center gap-2">
                             <button
@@ -729,6 +805,15 @@ function PlannerPage() {
                                 <span className="font-medium">Activity:</span>{' '}
                                 {ev.details.name}
                               </p>
+                              {'location' in ev.details &&
+                                ev.details.location && (
+                                  <p>
+                                    <span className="font-medium">
+                                      Location:
+                                    </span>{' '}
+                                    {ev.details.location}
+                                  </p>
+                                )}
                               {'startTime' in ev.details &&
                                 ev.details.startTime && (
                                   <p>
@@ -852,9 +937,10 @@ function PlannerPage() {
         onUpdate={handleRentalUpdated}
       />
 
+      {/* Sticky map — now receives activity pins automatically */}
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
-          <Map />
+          <Map pins={[...tripPin, ...mapPins]} />
         </div>
       </div>
     </div>
@@ -929,9 +1015,7 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
     plannerEvents.push({
       id: `${flight.id}-landing`,
       type: 'flight',
-      title: `Landing - ${
-        flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight'
-      }`,
+      title: flight.flightNumber ? `Flight ${flight.flightNumber}` : 'Flight',
       time: flight.arrivalTime,
       location: undefined,
       details: flight,
@@ -946,7 +1030,7 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
     {
       id: hotel.id!,
       type: 'hotel',
-      title: 'Check-in - Hotel',
+      title: 'Check-in',
       time: hotel.checkIn,
       location: hotel.address,
       details: hotel,
@@ -954,7 +1038,7 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
     {
       id: `${hotel.id}-checkout`,
       type: 'hotel',
-      title: 'Check-out - Hotel',
+      title: 'Check-out',
       time: hotel.checkOut,
       location: hotel.address,
       details: hotel,
@@ -965,19 +1049,11 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
 function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
   return [
     {
-      id: activity.id!, // guaranteed string
+      id: activity.id!,
       type: 'activity',
-      title: `${activity.name} (Start)`, // name is from schema
+      title: activity.name,
       time: activity.startTime ?? day,
-      location: undefined,
-      details: activity,
-    },
-    {
-      id: `${activity.id!}-end`, // guaranteed string for UI-only ID
-      type: 'activity',
-      title: `${activity.name} (End)`,
-      time: activity.endTime ?? activity.startTime ?? day,
-      location: undefined,
+      location: activity.location ?? undefined,
       details: activity,
     },
   ]
@@ -986,7 +1062,7 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
 function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
   return [
     {
-      id: rental.id!, // pickup
+      id: rental.id!,
       type: 'rental',
       title: 'Rental Pickup',
       time: rental.pickupTime ?? new Date().toISOString(),
@@ -994,7 +1070,7 @@ function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
       details: rental,
     },
     {
-      id: `${rental.id}-dropoff`, // UI-only ID
+      id: `${rental.id}-dropoff`,
       type: 'rental',
       title: 'Rental Drop-off',
       time: rental.dropoffTime ?? new Date().toISOString(),

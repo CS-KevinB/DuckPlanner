@@ -3,6 +3,7 @@
  */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import { osmGeocode } from "./geocode.js";
 
 const prisma = new PrismaClient();
 
@@ -34,8 +35,15 @@ export async function getFlightsByTrip(req: Request, res: Response) {
 
 // POST /api/flights
 export async function createFlight(req: Request, res: Response) {
-  const { tripId, departureTime, arrivalTime, flightNumber, seatNumber } =
-    req.body;
+  const {
+    tripId,
+    departureTime,
+    arrivalTime,
+    flightNumber,
+    seatNumber,
+    departureAirport,
+    arrivalAirport,
+  } = req.body;
 
   if (!tripId || !departureTime) {
     console.error("createFlight: missing tripId or departureTime", req.body);
@@ -44,6 +52,9 @@ export async function createFlight(req: Request, res: Response) {
   }
 
   try {
+    const dep = departureAirport ? await osmGeocode(departureAirport) : null;
+    const arr = arrivalAirport ? await osmGeocode(arrivalAirport) : null;
+
     const flight = await prisma.flight.create({
       data: {
         tripId,
@@ -51,6 +62,13 @@ export async function createFlight(req: Request, res: Response) {
         arrivalTime: arrivalTime ? new Date(arrivalTime) : null,
         flightNumber: flightNumber ?? null,
         seatNumber: seatNumber ?? null,
+
+        departureAirport: departureAirport ?? null,
+        arrivalAirport: arrivalAirport ?? null,
+        departureLat: dep?.lat ?? null,
+        departureLng: dep?.lng ?? null,
+        arrivalLat: arr?.lat ?? null,
+        arrivalLng: arr?.lng ?? null,
       } as any,
     });
 
@@ -62,31 +80,48 @@ export async function createFlight(req: Request, res: Response) {
 }
 
 // PUT /api/flights/:flightId
+// PUT /api/flights/:flightId
 export async function updateFlight(req: Request, res: Response) {
   const flightId = req.params.flightId;
-  const { tripId, departureTime, arrivalTime, flightNumber, seatNumber } =
-    req.body;
 
-  if (!flightId) {
-    console.error(
-      "updateFlight: missing flightId in request params",
-      req.params,
-    );
-    res.status(400).json({ error: "Flight ID is required" });
-    return;
-  }
+  const {
+    tripId,
+    departureTime,
+    arrivalTime,
+    flightNumber,
+    seatNumber,
+    departureAirport,
+    arrivalAirport,
+  } = req.body;
 
-  if (Array.isArray(flightId)) {
-    return res.status(400).json({ error: "Invalid userId" });
+  if (!flightId || Array.isArray(flightId)) {
+    return res.status(400).json({ error: "Flight ID is required" });
   }
 
   try {
     const data: any = {};
+
+    // basic fields
     if (tripId !== undefined) data.tripId = tripId;
     if (departureTime) data.departureTime = new Date(departureTime);
-    if (arrivalTime) data.arrivalTime = new Date(arrivalTime);
+    if (arrivalTime !== undefined)
+      data.arrivalTime = arrivalTime ? new Date(arrivalTime) : null;
     if (flightNumber !== undefined) data.flightNumber = flightNumber;
     if (seatNumber !== undefined) data.seatNumber = seatNumber;
+
+    if (departureAirport !== undefined) {
+      data.departureAirport = departureAirport;
+      const dep = departureAirport ? await osmGeocode(departureAirport) : null;
+      data.departureLat = dep?.lat ?? null;
+      data.departureLng = dep?.lng ?? null;
+    }
+
+    if (arrivalAirport !== undefined) {
+      data.arrivalAirport = arrivalAirport;
+      const arr = arrivalAirport ? await osmGeocode(arrivalAirport) : null;
+      data.arrivalLat = arr?.lat ?? null;
+      data.arrivalLng = arr?.lng ?? null;
+    }
 
     const flight = await prisma.flight.update({
       where: { id: flightId },

@@ -106,3 +106,39 @@ export async function createActivity(req: Request, res: Response) {
     return res.status(500).json({ error: "Failed to create activity" });
   }
 }
+
+export async function editActivity(req: Request, res: Response) {
+  try {
+    const activityId = req.params.activityId;
+    if (!activityId || Array.isArray(activityId)) {
+      return res.status(400).json({ error: "Activity ID is required" });
+    }
+    const location = String(req.body?.location ?? "").trim();
+    const geocodeQuery = location || name;
+
+    let lat: number | null = null;
+    let lng: number | null = null;
+
+    if (geocodeQuery) {
+      const coords = await osmGeocode(geocodeQuery);
+      lat = coords?.lat ?? null;
+      lng = coords?.lng ?? null;
+    }
+
+    await prisma.activity.update({
+      where: { id: activityId },
+      data: {
+        name: req.body.name,
+        startTime: req.body.startTime,
+        endTime: req.body.endTime,
+        notes: req.body.notes,
+        location: location || null,
+        lat: lat,
+        lng: lng,
+      },
+    });
+  } catch (err) {
+    console.error("editActivity error:", err);
+    return res.status(500).json({ error: "Failed to edit activity" });
+  }
+}

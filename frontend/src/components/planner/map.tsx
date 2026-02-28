@@ -64,16 +64,16 @@ function makePinIcon(color: string, size = 28, centerText?: string) {
 }
 
 const FLIGHT_ICON = makePinIcon(TYPE_COLOR.flight, 28, '✈')
-const TRIP_ICON = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
-    <circle cx="19" cy="19" r="17" fill="#0f172a" stroke="#fff" stroke-width="3"/>
-    <text x="19" y="25" text-anchor="middle" font-size="18" fill="#fff">⌂</text>
-  </svg>`,
-  className: '',
-  iconSize: [30, 38],
-  iconAnchor: [15, 38],
-  popupAnchor: [0, -40],
-})
+// const TRIP_ICON = L.divIcon({
+//   html: `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
+//     <circle cx="19" cy="19" r="17" fill="#0f172a" stroke="#fff" stroke-width="3"/>
+//     <text x="19" y="25" text-anchor="middle" font-size="18" fill="#fff">⌂</text>
+//   </svg>`,
+//   className: '',
+//   iconSize: [30, 38],
+//   iconAnchor: [15, 38],
+//   popupAnchor: [0, -40],
+// })
 
 const ICONS: Record<PinType, L.DivIcon> = {
   activity: makePinIcon(TYPE_COLOR.activity),

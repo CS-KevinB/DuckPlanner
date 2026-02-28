@@ -45,6 +45,7 @@ export function SignUp() {
         password,
         name,
       },
+
       {
         onSuccess: () => {
           navigate({ to: '/' })

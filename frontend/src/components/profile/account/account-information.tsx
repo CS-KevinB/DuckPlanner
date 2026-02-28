@@ -92,6 +92,24 @@ export function AccountInformation({
           />
           <FormField
             control={control}
+            name="user.lastName"
+            render={({ field }) => (
+              <FormItem className="w-auto">
+                <FormLabel>Last Name</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    disabled={!edit}
+                    className="w-auto bg-muted"
+                    placeholder=""
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={control}
             name="user.email"
             render={({ field }) => (
               <FormItem className="w-auto">
@@ -102,6 +120,24 @@ export function AccountInformation({
                     disabled
                     className="w-auto bg-muted"
                     placeholder="you@example.com"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={control}
+            name="user.phoneNumber"
+            render={({ field }) => (
+              <FormItem className="w-auto">
+                <FormLabel>Phone Number</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    disabled={!edit}
+                    className="w-auto bg-muted"
+                    placeholder=""
                   />
                 </FormControl>
                 <FormMessage />

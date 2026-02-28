@@ -17,8 +17,8 @@ type MapPin = {
 const TYPE_COLOR: Record<PinType, string> = {
   activity: '#06394b',
   hotel: '#06394b',
-  flight: '#06394b',
   rental: '#06394b',
+  flight: '#06394b',
   trip: '#06394b',
 }
 
@@ -30,16 +30,30 @@ const TYPE_LABEL: Record<PinType, string> = {
   trip: 'Trip',
 }
 
-function makePinIcon(color: string, size = 28) {
+function makePinIcon(color: string, size = 28, centerText?: string) {
   const h = Math.round(size * 1.28)
   const r = Math.round(size * 0.18)
   const cx = size / 2
   const cy = size / 2
+
+  const textLayer = centerText
+    ? `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="${Math.round(
+        size * 0.45,
+      )}" fill="#fff" font-family="system-ui, -apple-system, Segoe UI, Roboto">
+        ${centerText}
+      </text>`
+    : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff"/>`
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${h}" viewBox="0 0 ${size} ${h}">
-    <path d="M${cx} 0C${size * 0.224} 0 0 ${size * 0.224} 0 ${cy}c0 ${size * 0.344} ${cx} ${size * 0.786} ${cx} ${size * 0.786}S${size} ${cy + size * 0.344} ${size} ${cy}C${size} ${size * 0.224} ${size * 0.776} 0 ${cx} 0z"
+    <path d="M${cx} 0C${size * 0.224} 0 0 ${size * 0.224} 0 ${cy}c0 ${
+      size * 0.344
+    } ${cx} ${size * 0.786} ${cx} ${size * 0.786}S${size} ${
+      cy + size * 0.344
+    } ${size} ${cy}C${size} ${size * 0.224} ${size * 0.776} 0 ${cx} 0z"
       fill="${color}" stroke="#fff" stroke-width="2"/>
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff"/>
+    ${textLayer}
   </svg>`
+
   return L.divIcon({
     html: svg,
     className: '',
@@ -49,6 +63,7 @@ function makePinIcon(color: string, size = 28) {
   })
 }
 
+const FLIGHT_ICON = makePinIcon(TYPE_COLOR.flight, 28, '✈')
 const TRIP_ICON = L.divIcon({
   html: `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
     <circle cx="19" cy="19" r="17" fill="#0f172a" stroke="#fff" stroke-width="3"/>
@@ -63,9 +78,9 @@ const TRIP_ICON = L.divIcon({
 const ICONS: Record<PinType, L.DivIcon> = {
   activity: makePinIcon(TYPE_COLOR.activity),
   hotel: makePinIcon(TYPE_COLOR.hotel),
-  flight: makePinIcon(TYPE_COLOR.flight),
   rental: makePinIcon(TYPE_COLOR.rental),
-  trip: makePinIcon('#4e6bec'),
+  flight: FLIGHT_ICON,
+  trip: makePinIcon('#6a6295'),
 }
 
 export default function Map({ pins }: { pins: MapPin[] }) {
@@ -74,6 +89,7 @@ export default function Map({ pins }: { pins: MapPin[] }) {
   const pathLayerRef = useRef<L.LayerGroup | null>(null)
 
   const allTypes: PinType[] = ['activity', 'hotel', 'flight', 'rental', 'trip']
+
   const [visible, setVisible] = useState<Record<PinType, boolean>>({
     activity: true,
     hotel: true,
@@ -81,30 +97,37 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     rental: true,
     trip: true,
   })
+
   const [showPath, setShowPath] = useState(false)
 
+  // Init map once
   useEffect(() => {
     if (mapRef.current) return
     const container = document.getElementById('trip-map')
     if (!container) return
+
     const map = L.map(container, { center: [20, 0], zoom: 3 })
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
     }).addTo(map)
+
     mapRef.current = map
     layerRef.current = L.layerGroup().addTo(map)
     pathLayerRef.current = L.layerGroup().addTo(map)
+
     return () => {
       map.remove()
       mapRef.current = null
     }
   }, [])
 
+  // Redraw markers
   useEffect(() => {
     const map = mapRef.current
     const layer = layerRef.current
     if (!map || !layer) return
+
     layer.clearLayers()
 
     const visiblePins = pins.filter(
@@ -140,8 +163,8 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     const map = mapRef.current
     const pathLayer = pathLayerRef.current
     if (!map || !pathLayer) return
-    pathLayer.clearLayers()
 
+    pathLayer.clearLayers()
     if (!showPath) return
 
     const sorted = [...pins]
@@ -170,18 +193,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
         },
       ).addTo(pathLayer)
     }
-
-    // Numbered waypoint labels
-    sorted.forEach((p, i) => {
-      L.marker([p.lat!, p.lng!], {
-        icon: L.divIcon({
-          html: `<div style="background:${TYPE_COLOR[p.type]};color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3);margin-left:-9px;margin-top:-9px">${i + 1}</div>`,
-          className: '',
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-        }),
-      }).addTo(pathLayer)
-    })
   }, [showPath, pins])
 
   const presentTypes = allTypes.filter((t) =>
@@ -197,6 +208,7 @@ export default function Map({ pins }: { pins: MapPin[] }) {
         flexDirection: 'column',
       }}
     >
+      {/* Toolbar */}
       <div
         style={{
           padding: '6px 10px',
@@ -213,9 +225,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
             key={t}
             onClick={() => setVisible((v) => ({ ...v, [t]: !v[t] }))}
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
               padding: '3px 9px',
               borderRadius: '999px',
               border: `1.5px solid ${TYPE_COLOR[t]}`,
@@ -224,7 +233,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
               fontSize: '11px',
               fontWeight: 600,
               cursor: 'pointer',
-              transition: 'all 0.15s',
             }}
           >
             {TYPE_LABEL[t]}
@@ -245,9 +253,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
         <button
           onClick={() => setShowPath((v) => !v)}
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
             padding: '3px 9px',
             borderRadius: '999px',
             border: '1.5px solid #06394b',
@@ -256,7 +261,6 @@ export default function Map({ pins }: { pins: MapPin[] }) {
             fontSize: '11px',
             fontWeight: 600,
             cursor: 'pointer',
-            transition: 'all 0.15s',
           }}
         >
           Route

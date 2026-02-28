@@ -9,13 +9,17 @@ export type User = {
   updatedAt: Date
   email: string
   emailVerified: boolean
+  phoneNumber?: string | null
   name: string
+  lastName?: string | null
   image?: string | null | undefined
 }
 
 export type UserPatch = {
   name: string | null
   email: string | null
+  lastName?: string | null
+  phoneNumber?: string | null
   image?: string | null | undefined
   password?: string | null | undefined
 }

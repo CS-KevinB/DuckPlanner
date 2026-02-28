@@ -125,7 +125,7 @@ export async function editActivity(req: Request, res: Response) {
       lng = coords?.lng ?? null;
     }
 
-    await prisma.activity.update({
+    const updated = await prisma.activity.update({
       where: { id: activityId },
       data: {
         name: req.body.name,
@@ -137,6 +137,7 @@ export async function editActivity(req: Request, res: Response) {
         lng: lng,
       },
     });
+    return res.json(updated);
   } catch (err) {
     console.error("editActivity error:", err);
     return res.status(500).json({ error: "Failed to edit activity" });

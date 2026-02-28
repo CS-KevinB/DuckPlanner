@@ -63,7 +63,7 @@ const TRIP_ICON = L.divIcon({
 const ICONS: Record<PinType, L.DivIcon> = {
   activity: makePinIcon(TYPE_COLOR.activity),
   hotel: makePinIcon(TYPE_COLOR.hotel),
-  flight: FLIGHT_ICON,
+  flight: makePinIcon(TYPE_COLOR.flight),
   rental: makePinIcon(TYPE_COLOR.rental),
   trip: makePinIcon('#4e6bec'),
 }

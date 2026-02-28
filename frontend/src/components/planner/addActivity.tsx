@@ -195,6 +195,7 @@ export function AddActivityDialog({
             <div className="space-y-2">
               <Label>Location</Label>
               <Input
+                placeholder="e.g. 123 Main St, Anytown USA"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />

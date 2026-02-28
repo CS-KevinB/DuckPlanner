@@ -148,7 +148,7 @@ export function AddHotelDialog({
               id="address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Hotel address"
+              placeholder="e.g. 123 Main St, Anytown USA"
               required
             />
           </div>

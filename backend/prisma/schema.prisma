@@ -134,7 +134,7 @@ enum EventType {
 model Hotel {
   id         String   @id @default(cuid())
   tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id])
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   checkIn    DateTime
   checkOut   DateTime
   address    String

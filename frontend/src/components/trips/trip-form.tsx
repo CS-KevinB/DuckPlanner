@@ -271,7 +271,10 @@ export default function TripForm({
           )
         ) : (
           <div className="flex w-full sm:justify-end">
-            <Button className="whitespace-nowrap shrink-0 inline-flex items-center gap-2">
+            <Button
+              data-testid="create-trip-button"
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-2"
+            >
               <span className="flex items-center gap-1">
                 <Plus className="size-4" />
                 Create New Trip
@@ -303,6 +306,7 @@ export default function TripForm({
                         <Input
                           type="text"
                           className="w-full border px-2 py-1 rounded"
+                          data-testid="trip-name-input"
                           {...field}
                         />
                       </div>
@@ -325,6 +329,7 @@ export default function TripForm({
                         <Button
                           variant="outline"
                           id="dates"
+                          data-testid="trip-date-picker"
                           className="hover:bg-input hover:text-current w-full justify-between font-normal"
                         >
                           {dateRange && dateRange.from && dateRange.to
@@ -416,6 +421,7 @@ export default function TripForm({
                     <FormControl>
                       <Textarea
                         {...field}
+                        data-testid="trip-notes-input"
                         className="w-full border px-2 py-1"
                         placeholder="Additional notes about your trip"
                       />
@@ -434,12 +440,14 @@ export default function TripForm({
                       <FormControl>
                         <div className="relative">
                           <label
+                            data-testid="trip-image-label"
                             className="flex justify-center items-center cursor-pointer border bg-background shadow-xs hover:bg-input dark:bg-input/30 dark:border-input dark:hover:bg-input/50 py-2 text-sm font-medium transition-all duration-200 h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5"
                             htmlFor="user.imageFile"
                           >
                             <Camera className="w-4 h-4" />
                             Choose Photo
                             <Input
+                              data-testid="trip-image-input"
                               type="file"
                               id="user.imageFile"
                               placeholder="Enter text..."
@@ -468,7 +476,11 @@ export default function TripForm({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="px-4 py-2 text-white">
+                <Button
+                  data-testid="trip-submit-button"
+                  type="submit"
+                  className="px-4 py-2 text-white"
+                >
                   {initial ? 'Update Trip' : 'Create Trip'}
                 </Button>
               </div>

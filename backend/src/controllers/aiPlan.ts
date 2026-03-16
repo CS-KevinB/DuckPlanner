@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { osmGeocode } from "./geocode.js";
 import {
   PrismaClient,
   Trip,
@@ -13,6 +14,10 @@ const MODEL = "gemini-flash-lite-latest";
 
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+
+function cleanLocation(loc: string): string {
+  return loc.replace(/\s*\(.*?\)/g, "").trim();
+}
 
 export async function generatePlanFromText(req: Request, res: Response) {
   const { userText, userId } = req.body;
@@ -36,6 +41,7 @@ Extract and return a JSON object with the following structure:
 {
   "trip": {
     "name": "Trip name (e.g., 'Beach Vacation in Hawaii')",
+    "destination": "Main destination city and country only (e.g. 'New York, USA')",
     "startDate": "2026-01-01T00:00:00Z",
     "endDate": "2026-01-05T00:00:00Z",
     "notes": "Any general trip notes"
@@ -43,6 +49,7 @@ Extract and return a JSON object with the following structure:
   "activities": [
     {
       "name": "Activity name (e.g. 'Hiking in the mountains')",
+      "location": "Specific landmark or neighborhood with city, no parentheses (e.g. 'Taj Mahal, Agra' or 'Times Square, New York' or 'Eiffel Tower, Paris')",
       "startTime": "2026-01-01T10:00:00Z",
       "endTime": "2026-01-01T14:00:00Z",
       "notes": "Any additional notes"
@@ -113,12 +120,16 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // write the trip plan to the database
     // 1. create the trip
+    const tripCoords = await osmGeocode(cleanLocation(parsedPlan.trip.name));
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
         startDate: new Date(parsedPlan.trip.startDate),
         endDate: new Date(parsedPlan.trip.endDate),
         notes: parsedPlan.trip.notes || null,
+        lat: tripCoords?.lat ?? null,
+        lng: tripCoords?.lng ?? null,
+        destination: parsedPlan.trip.name,
       },
     });
 
@@ -147,6 +158,7 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // 4. import activities from parsed plan
     for (const activity of parsedPlan.activities || []) {
+      const actCoords = await osmGeocode(activity.location || activity.name);
       const saved = await prisma.activity.create({
         data: {
           tripId: trip.id,
@@ -154,6 +166,9 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           startTime: activity.startTime ? new Date(activity.startTime) : null,
           endTime: activity.endTime ? new Date(activity.endTime) : null,
           notes: activity.notes || null,
+          location: activity.location || null,
+          lat: actCoords?.lat ?? null,
+          lng: actCoords?.lng ?? null,
         },
       });
       savedPlan.activities.push(saved);

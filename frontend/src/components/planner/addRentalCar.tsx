@@ -26,7 +26,7 @@ import {
 } from '@/lib/utils'
 import z from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -54,6 +54,8 @@ interface AddRentalCarDialogProps {
   defaultDate: Date
   tripId: string
   editingRentalCar?: RentalCar | null
+  tripStart: Date
+  tripEnd: Date
 }
 
 const formSchema = z.object({
@@ -62,6 +64,12 @@ const formSchema = z.object({
   dropoffTime: z.string(),
   notes: z.string(),
 })
+
+function clampToRange(date: Date, start: Date, end: Date): Date {
+  if (date < start) return new Date(start)
+  if (date > end) return new Date(end)
+  return date
+}
 
 async function updateRentalCarFn({
   rentalCarId,
@@ -93,14 +101,36 @@ export function AddRentalCarDialog({
   defaultDate,
   tripId,
   editingRentalCar,
+  tripStart,
+  tripEnd,
 }: AddRentalCarDialogProps) {
   const isEditing = !!editingRentalCar
-  const [pickupTime, setPickupTime] = React.useState<Date | null>(defaultDate)
+  const [pickupTime, setPickupTime] = React.useState<Date | null>(null)
   const [dropoffTime, setDropoffTime] = React.useState<Date | null>(null)
 
   const queryClient = useQueryClient()
 
-  const fallbackDate = useMemo(() => new Date().toISOString(), [])
+  useEffect(() => {
+    if (!open) return
+    const clampedPickup = clampToRange(
+      editingRentalCar?.pickupTime
+        ? new Date(editingRentalCar.pickupTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    const clampedDropoff = clampToRange(
+      editingRentalCar?.dropoffTime
+        ? new Date(editingRentalCar.dropoffTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    setPickupTime(clampedPickup)
+    setDropoffTime(clampedDropoff)
+    form.setValue('pickupTime', clampedPickup.toISOString())
+    form.setValue('dropoffTime', clampedDropoff.toISOString())
+  }, [open])
 
   const { mutate: updateRentalCar } = useMutation({
     mutationFn: updateRentalCarFn,
@@ -128,19 +158,36 @@ export function AddRentalCarDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: editingRentalCar?.name ?? '',
-      pickupTime: editingRentalCar?.pickupTime ?? fallbackDate,
-      dropoffTime: editingRentalCar?.dropoffTime ?? fallbackDate,
-      notes: editingRentalCar?.notes ?? '',
-    },
-    values: {
-      name: editingRentalCar?.name ?? '',
-      pickupTime: editingRentalCar?.pickupTime ?? fallbackDate,
-      dropoffTime: editingRentalCar?.dropoffTime ?? fallbackDate,
+      pickupTime: '',
+      dropoffTime: '',
       notes: editingRentalCar?.notes ?? '',
     },
   })
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
+    if (!data.name || data.name.trim() === '') {
+      toast.error('Name is required')
+      return
+    }
+
+    if (!data.pickupTime) {
+      toast.error('Pickup time is required')
+      return
+    }
+
+    if (!data.dropoffTime) {
+      toast.error('Dropoff time is required')
+      return
+    }
+
+    const pickup = new Date(data.pickupTime)
+    const dropoff = new Date(data.dropoffTime)
+
+    if (dropoff <= pickup) {
+      toast.error('Dropoff must be after pickup')
+      return
+    }
+
     if (editingRentalCar && editingRentalCar.id) {
       updateRentalCar({
         rentalCarId: editingRentalCar.id,
@@ -162,7 +209,6 @@ export function AddRentalCarDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="flex flex-col gap-4">
-              {/* Rental Car Name */}
               <FormField
                 name="name"
                 control={form.control}
@@ -177,7 +223,6 @@ export function AddRentalCarDialog({
                 )}
               />
 
-              {/* Pickup Time */}
               <FormField
                 name="pickupTime"
                 control={form.control}
@@ -195,13 +240,19 @@ export function AddRentalCarDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={pickupTime ?? defaultDate}
+                          selected={pickupTime ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(pickupTime, date)
@@ -233,7 +284,6 @@ export function AddRentalCarDialog({
                 )}
               />
 
-              {/* Dropoff Time */}
               <FormField
                 name="dropoffTime"
                 control={form.control}
@@ -251,13 +301,19 @@ export function AddRentalCarDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={dropoffTime ?? defaultDate}
+                          selected={dropoffTime ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(
@@ -295,7 +351,6 @@ export function AddRentalCarDialog({
                 )}
               />
 
-              {/* Notes */}
               <FormField
                 name="notes"
                 control={form.control}
@@ -315,9 +370,14 @@ export function AddRentalCarDialog({
             </div>
 
             <DialogFooter className="mt-4">
-              <Button type="submit" className="w-full">
-                Save Changes
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancel
               </Button>
+              <Button type="submit">Save Changes</Button>
             </DialogFooter>
           </form>
         </Form>

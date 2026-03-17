@@ -1,8 +1,8 @@
+import * as React from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Popover,
   PopoverTrigger,
@@ -24,10 +24,10 @@ import {
 } from '@/lib/utils'
 import z from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import {
   Form,
   FormControl,
@@ -44,7 +44,6 @@ export interface Activity {
   startTime?: string | null
   endTime?: string | null
   notes?: string | null
-
   location?: string | null
   lat?: number | null
   lng?: number | null
@@ -56,37 +55,45 @@ interface AddActivityDialogProps {
   defaultDate: Date
   tripId: string
   editingActivity?: Activity | null
+  tripStart: Date
+  tripEnd: Date
 }
 
 const formSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1, 'Name is required'),
   location: z.string(),
   startTime: z.string(),
   endTime: z.string(),
   notes: z.string(),
 })
 
-async function createActivityFn({ activity }: { activity: Activity }) {
-  const response = await fetch('/api/activities', {
-    method: 'POST',
+function clampToRange(date: Date, start: Date, end: Date): Date {
+  if (date < start) return new Date(start)
+  if (date > end) return new Date(end)
+  return date
+}
+
+async function updateActivityFn({
+  activityId,
+  data,
+}: {
+  activityId: string
+  data: Activity
+}) {
+  const response = await fetch(`/api/activities/${activityId}`, {
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(activity),
+    body: JSON.stringify(data),
   })
-  if (!response.ok) {
-    throw new Error(`Failed to add activity: ${response.statusText}`)
-  }
   return response.json()
 }
 
-async function updateActivityFn({ activity }: { activity: Activity }) {
-  const response = await fetch(`/api/activities/${activity.id}`, {
-    method: 'PUT',
+async function createActivityFn({ data }: { data: Activity }) {
+  const response = await fetch('/api/activities', {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(activity),
+    body: JSON.stringify(data),
   })
-  if (!response.ok) {
-    throw new Error(`Failed to update activity: ${response.statusText}`)
-  }
   return response.json()
 }
 
@@ -96,25 +103,36 @@ export function AddActivityDialog({
   defaultDate,
   tripId,
   editingActivity,
+  tripStart,
+  tripEnd,
 }: AddActivityDialogProps) {
   const isEditing = !!editingActivity
+  const [startTime, setStartTime] = React.useState<Date | null>(null)
+  const [endTime, setEndTime] = React.useState<Date | null>(null)
+
   const queryClient = useQueryClient()
 
-  const [startTime, setStartTime] = useState<Date | null>(defaultDate)
-  const [endTime, setEndTime] = useState<Date | null>(defaultDate)
-
-  const fallbackDate = useMemo(() => new Date().toISOString(), [])
-
-  const { mutate: createActivity } = useMutation({
-    mutationFn: createActivityFn,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['activities', 'trip', tripId],
-      })
-      onOpenChange(false)
-      toast.success('Activity created successfully')
-    },
-  })
+  useEffect(() => {
+    if (!open) return
+    const clampedStart = clampToRange(
+      editingActivity?.startTime
+        ? new Date(editingActivity.startTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    const clampedEnd = clampToRange(
+      editingActivity?.endTime
+        ? new Date(editingActivity.endTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    setStartTime(clampedStart)
+    setEndTime(clampedEnd)
+    form.setValue('startTime', clampedStart.toISOString())
+    form.setValue('endTime', clampedEnd.toISOString())
+  }, [open])
 
   const { mutate: updateActivity } = useMutation({
     mutationFn: updateActivityFn,
@@ -122,8 +140,19 @@ export function AddActivityDialog({
       queryClient.invalidateQueries({
         queryKey: ['activities', 'trip', tripId],
       })
-      onOpenChange(false)
       toast.success('Activity updated successfully')
+      onOpenChange(false)
+    },
+  })
+
+  const { mutate: createActivity } = useMutation({
+    mutationFn: createActivityFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['activities', 'trip', tripId],
+      })
+      toast.success('Activity created successfully')
+      onOpenChange(false)
     },
   })
 
@@ -132,24 +161,43 @@ export function AddActivityDialog({
     defaultValues: {
       name: editingActivity?.name ?? '',
       location: editingActivity?.location ?? '',
-      startTime: editingActivity?.startTime ?? fallbackDate,
-      endTime: editingActivity?.endTime ?? fallbackDate,
-      notes: editingActivity?.notes ?? '',
-    },
-    values: {
-      name: editingActivity?.name ?? '',
-      location: editingActivity?.location ?? '',
-      startTime: editingActivity?.startTime ?? fallbackDate,
-      endTime: editingActivity?.endTime ?? fallbackDate,
+      startTime: '',
+      endTime: '',
       notes: editingActivity?.notes ?? '',
     },
   })
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
-    if (editingActivity) {
-      updateActivity({ activity: { ...data, tripId, id: editingActivity.id } })
+    if (!data.name || data.name.trim() === '') {
+      toast.error('Name is required')
+      return
+    }
+
+    if (!data.startTime) {
+      toast.error('Start time is required')
+      return
+    }
+
+    if (!data.endTime) {
+      toast.error('End time is required')
+      return
+    }
+
+    const start = new Date(data.startTime)
+    const end = new Date(data.endTime)
+
+    if (end <= start) {
+      toast.error('End time must be after start time')
+      return
+    }
+
+    if (editingActivity && editingActivity.id) {
+      updateActivity({
+        activityId: editingActivity.id,
+        data: { ...data, tripId },
+      })
     } else {
-      createActivity({ activity: { ...data, tripId } })
+      createActivity({ data: { ...data, tripId } })
     }
   }
 
@@ -164,7 +212,6 @@ export function AddActivityDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="flex flex-col gap-4">
-              {/* Activity Name */}
               <FormField
                 name="name"
                 control={form.control}
@@ -196,13 +243,12 @@ export function AddActivityDialog({
                 )}
               />
 
-              {/* Start Time */}
               <FormField
-                control={form.control}
                 name="startTime"
+                control={form.control}
                 render={({ field }) => (
                   <FormItem>
-                    <Label>Start Time</Label>
+                    <FormLabel>Start Time</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -214,13 +260,19 @@ export function AddActivityDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={startTime ?? defaultDate}
+                          selected={startTime ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(startTime, date)
@@ -250,13 +302,12 @@ export function AddActivityDialog({
                 )}
               />
 
-              {/* End Time */}
               <FormField
-                control={form.control}
                 name="endTime"
+                control={form.control}
                 render={({ field }) => (
                   <FormItem>
-                    <Label>End Time</Label>
+                    <FormLabel>End Time</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -268,13 +319,19 @@ export function AddActivityDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={endTime ?? defaultDate}
+                          selected={endTime ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(endTime, date)
@@ -304,7 +361,6 @@ export function AddActivityDialog({
                 )}
               />
 
-              {/* Notes */}
               <FormField
                 name="notes"
                 control={form.control}
@@ -321,9 +377,14 @@ export function AddActivityDialog({
             </div>
 
             <DialogFooter className="mt-4">
-              <Button type="submit" className="w-full">
-                Save Changes
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancel
               </Button>
+              <Button type="submit">Save Changes</Button>
             </DialogFooter>
           </form>
         </Form>

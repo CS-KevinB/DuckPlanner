@@ -673,6 +673,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingFlight={editingFlight}
+        tripStart={new Date(selectedTrip.startDate)}
+        tripEnd={new Date(selectedTrip.endDate)}
       />
 
       <AddActivityDialog
@@ -686,6 +688,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingActivity={editingActivity}
+        tripStart={new Date(selectedTrip.startDate)}
+        tripEnd={new Date(selectedTrip.endDate)}
       />
 
       <AddHotelDialog
@@ -699,6 +703,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingHotel={editingHotel}
+        tripStart={new Date(selectedTrip.startDate)}
+        tripEnd={new Date(selectedTrip.endDate)}
       />
 
       <AddRentalCarDialog
@@ -712,6 +718,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingRentalCar={editingRental}
+        tripStart={new Date(selectedTrip.startDate)}
+        tripEnd={new Date(selectedTrip.endDate)}
       />
 
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
@@ -835,6 +843,18 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
       location: activity.location ?? undefined,
       details: activity,
     },
+    ...(activity.endTime
+      ? [
+          {
+            id: `${activity.id}-end`,
+            type: 'activity' as const,
+            title: `${activity.name} (End)`,
+            time: activity.endTime,
+            location: activity.location ?? undefined,
+            details: activity,
+          },
+        ]
+      : []),
   ]
 }
 

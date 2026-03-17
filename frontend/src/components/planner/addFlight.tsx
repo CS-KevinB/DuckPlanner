@@ -22,7 +22,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import z from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Form, FormField, FormItem, FormLabel } from '../ui/form'
 
 export interface Flight {
@@ -32,7 +32,6 @@ export interface Flight {
   arrivalTime?: string | null
   flightNumber?: string
   seatNumber?: string
-
   departureAirport?: string | null
   arrivalAirport?: string | null
   departureLat?: number | null
@@ -47,6 +46,8 @@ interface AddFlightDialogProps {
   defaultDate: Date
   tripId: string
   editingFlight?: Flight | null
+  tripStart: Date
+  tripEnd: Date
 }
 
 const formSchema = z.object({
@@ -57,6 +58,12 @@ const formSchema = z.object({
   departureAirport: z.string(),
   arrivalAirport: z.string(),
 })
+
+function clampToRange(date: Date, start: Date, end: Date): Date {
+  if (date < start) return new Date(start)
+  if (date > end) return new Date(end)
+  return date
+}
 
 async function updateFlightFn({
   flightId,
@@ -88,14 +95,37 @@ export function AddFlightDialog({
   defaultDate,
   tripId,
   editingFlight,
+  tripStart,
+  tripEnd,
 }: AddFlightDialogProps) {
   const isEditing = !!editingFlight
-  const [departureDate, setDepartureDate] = useState<Date | null>(defaultDate)
+  const [departureDate, setDepartureDate] = useState<Date | null>(null)
   const [arrivalDate, setArrivalDate] = useState<Date | null>(null)
 
   const queryClient = useQueryClient()
 
-  // when dialog opens, populate fields
+  useEffect(() => {
+    if (!open) return
+    const clampedDeparture = clampToRange(
+      editingFlight?.departureTime
+        ? new Date(editingFlight.departureTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    const clampedArrival = clampToRange(
+      editingFlight?.arrivalTime
+        ? new Date(editingFlight.arrivalTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    setDepartureDate(clampedDeparture)
+    setArrivalDate(clampedArrival)
+    form.setValue('departureTime', clampedDeparture.toISOString())
+    form.setValue('arrivalTime', clampedArrival.toISOString())
+  }, [open])
+
   const { mutate: updateFlight } = useMutation({
     mutationFn: updateFlightFn,
     onSuccess: () => {
@@ -114,21 +144,11 @@ export function AddFlightDialog({
     },
   })
 
-  const fallbackDate = useMemo(() => new Date().toISOString(), [])
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      departureTime: editingFlight?.departureTime ?? fallbackDate,
-      arrivalTime: editingFlight?.arrivalTime ?? fallbackDate,
-      flightNumber: editingFlight?.flightNumber ?? '',
-      seatNumber: editingFlight?.seatNumber ?? '',
-      departureAirport: editingFlight?.departureAirport ?? '',
-      arrivalAirport: editingFlight?.arrivalAirport ?? '',
-    },
-    values: {
-      departureTime: editingFlight?.departureTime ?? fallbackDate,
-      arrivalTime: editingFlight?.arrivalTime ?? fallbackDate,
+      departureTime: '',
+      arrivalTime: '',
       flightNumber: editingFlight?.flightNumber ?? '',
       seatNumber: editingFlight?.seatNumber ?? '',
       departureAirport: editingFlight?.departureAirport ?? '',
@@ -137,6 +157,34 @@ export function AddFlightDialog({
   })
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
+    if (!data.departureTime) {
+      toast.error('Departure time is required')
+      return
+    }
+
+    if (!data.arrivalTime) {
+      toast.error('Arrival time is required')
+      return
+    }
+
+    if (!data.departureAirport || data.departureAirport.trim() === '') {
+      toast.error('Departure airport/city is required')
+      return
+    }
+
+    if (!data.arrivalAirport || data.arrivalAirport.trim() === '') {
+      toast.error('Arrival airport/city is required')
+      return
+    }
+
+    const departure = new Date(data.departureTime)
+    const arrival = new Date(data.arrivalTime)
+
+    if (arrival <= departure) {
+      toast.error('Arrival time must be after departure time')
+      return
+    }
+
     if (editingFlight && editingFlight.id) {
       updateFlight({ flightId: editingFlight.id, data: { ...data, tripId } })
     } else {
@@ -196,13 +244,19 @@ export function AddFlightDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={departureDate ?? defaultDate}
+                          selected={departureDate ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(
@@ -263,13 +317,19 @@ export function AddFlightDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={arrivalDate ?? departureDate ?? defaultDate}
+                          selected={arrivalDate ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(
@@ -329,7 +389,6 @@ export function AddFlightDialog({
                 )}
               />
 
-              {/* Flight number */}
               <FormField
                 name="flightNumber"
                 control={form.control}
@@ -341,7 +400,6 @@ export function AddFlightDialog({
                 )}
               />
 
-              {/* Seat number */}
               <FormField
                 name="seatNumber"
                 control={form.control}

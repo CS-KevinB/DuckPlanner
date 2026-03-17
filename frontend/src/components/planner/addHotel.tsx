@@ -1,10 +1,32 @@
-import * as React from 'react'
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 
-import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import z from 'zod'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '../ui/form'
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
+import { CalendarIcon, Clock } from 'lucide-react'
+import { Calendar } from '../ui/calendar'
+import { format } from 'date-fns'
+import { cn } from '@/lib/utils'
 
 export interface Hotel {
   id?: string
@@ -20,9 +42,38 @@ interface AddHotelDialogProps {
   onOpenChange: (open: boolean) => void
   tripId: string
   defaultDate: Date
-  onAdd: (hotel: Hotel) => void
   editingHotel?: Hotel | null
-  onUpdate?: (hotel: Hotel) => void
+}
+
+const formSchema = z.object({
+  checkIn: z.string().min(10, 'Check-in date is required'),
+  checkOut: z.string().min(10, 'Check-out date is required'),
+  address: z.string().min(1, 'Address is required'),
+  roomNumber: z.string().optional(),
+})
+
+async function updateHotelFn({
+  hotelId,
+  data,
+}: {
+  hotelId: string
+  data: Hotel
+}) {
+  const response = await fetch(`/api/hotels/${hotelId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return response.json()
+}
+
+async function createHotelFn({ data }: { data: Hotel }) {
+  const response = await fetch('/api/hotels', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return response.json()
 }
 
 export function AddHotelDialog({
@@ -30,154 +81,253 @@ export function AddHotelDialog({
   onOpenChange,
   tripId,
   defaultDate,
-  onAdd,
   editingHotel,
-  onUpdate,
 }: AddHotelDialogProps) {
   const isEditing = !!editingHotel
 
-  const [checkIn, setCheckIn] = useState('')
-  const [checkOut, setCheckOut] = useState('')
-  const [address, setAddress] = useState('')
-  const [roomNumber, setRoomNumber] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [checkInDate, setCheckInDate] = useState<Date | null>(defaultDate)
+  const [checkOutDate, setCheckOutDate] = useState<Date | null>(defaultDate)
 
-  // Reset / populate when dialog opens
-  useEffect(() => {
-    if (!open) return
+  const queryClient = useQueryClient()
 
-    if (isEditing && editingHotel) {
-      setCheckIn(editingHotel.checkIn.slice(0, 10))
-      setCheckOut(editingHotel.checkOut.slice(0, 10))
-      setAddress(editingHotel.address)
-      setRoomNumber(editingHotel.roomNumber ?? '')
-    } else {
-      const dateStr = defaultDate.toISOString().slice(0, 10)
-      setCheckIn(dateStr)
-      setCheckOut(dateStr)
-      setAddress('')
-      setRoomNumber('')
-    }
-  }, [open, isEditing, editingHotel, defaultDate])
+  const fallbackDate = useMemo(() => new Date().toISOString(), [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
-    const payload: Hotel = {
-      tripId: isEditing && editingHotel ? editingHotel.tripId : tripId,
-      checkIn,
-      checkOut,
-      address,
-      roomNumber: roomNumber || null,
-    }
-
-    setSaving(true)
-    try {
-      if (isEditing && editingHotel && onUpdate) {
-        // PUT /api/hotels/:id
-        const res = await fetch(`/api/hotels/${editingHotel.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        })
-
-        if (!res.ok) {
-          console.error('Failed to update hotel', await res.text())
-        } else {
-          const updated: Hotel = await res.json()
-          onUpdate(updated)
-        }
-      } else {
-        // POST /api/hotels
-        const res = await fetch('/api/hotels', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        })
-
-        if (!res.ok) {
-          console.error('Failed to create hotel', await res.text())
-          return
-        }
-
-        const created: Hotel = await res.json()
-        onAdd(created)
-      }
-
+  const { mutate: updateHotel } = useMutation({
+    mutationFn: updateHotelFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['hotels', 'trip', tripId] })
+      toast.success('Hotel updated successfully')
       onOpenChange(false)
-    } catch (err) {
-      console.error('Error saving hotel:', err)
-    } finally {
-      setSaving(false)
+    },
+  })
+
+  const { mutate: createHotel } = useMutation({
+    mutationFn: createHotelFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['hotels', 'trip', tripId] })
+      toast.success('Hotel created successfully')
+      onOpenChange(false)
+    },
+  })
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      checkIn: editingHotel?.checkIn ?? fallbackDate,
+      checkOut: editingHotel?.checkOut ?? fallbackDate,
+      address: editingHotel?.address ?? '',
+      roomNumber: editingHotel?.roomNumber ?? '',
+    },
+    values: {
+      checkIn: editingHotel?.checkIn ?? fallbackDate,
+      checkOut: editingHotel?.checkOut ?? fallbackDate,
+      address: editingHotel?.address ?? '',
+      roomNumber: editingHotel?.roomNumber ?? '',
+    },
+  })
+
+  async function onSubmit(data: z.infer<typeof formSchema>) {
+    if (editingHotel && editingHotel.id) {
+      updateHotel({ hotelId: editingHotel.id, data: { ...data, tripId } })
+    } else {
+      createHotel({ data: { ...data, tripId } })
     }
   }
 
-  const handleCancel = () => {
-    onOpenChange(false)
+  const formatDateTimeButton = (value: Date | null) => {
+    if (!value) return 'Select date & time'
+    return format(value, 'Pp')
+  }
+
+  const updateDateWithTime = (baseDate: Date | null, newDate: Date): Date => {
+    if (!baseDate) return newDate
+    const d = new Date(newDate)
+    d.setHours(baseDate.getHours(), baseDate.getMinutes(), 0, 0)
+    return d
+  }
+
+  const updateTimeOnDate = (
+    baseDate: Date | null,
+    timeValue: string,
+    fallback: Date,
+  ): Date => {
+    const [hStr, mStr] = timeValue.split(':')
+    const h = Number(hStr ?? '0')
+    const m = Number(mStr ?? '0')
+    const d = new Date(baseDate ?? fallback)
+    d.setHours(h, m, 0, 0)
+    return d
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="checkIn">Check-in Date *</Label>
-            <Input
-              id="checkIn"
-              type="date"
-              value={checkIn}
-              onChange={(e) => setCheckIn(e.target.value)}
-              required
-            />
-          </div>
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Edit Hotel' : 'Add Hotel'}</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className="flex flex-col gap-4">
+              <FormField
+                name="checkIn"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Check-in Date *</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            'w-full justify-start text-left font-normal',
+                            !checkInDate && 'text-muted-foreground',
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {formatDateTimeButton(new Date(field.value))}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={checkInDate ?? defaultDate}
+                          onSelect={(date) => {
+                            if (!date) return
+                            const newDate = updateDateWithTime(
+                              checkInDate,
+                              date,
+                            )
+                            setCheckInDate(newDate)
+                            form.setValue('checkIn', newDate.toISOString())
+                          }}
+                        />
+                        <div className="flex items-center gap-2 p-3 border-t">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <Input
+                            type="time"
+                            value={
+                              checkInDate ? format(checkInDate, 'HH:mm') : ''
+                            }
+                            onChange={(e) => {
+                              const newDate = updateTimeOnDate(
+                                checkInDate,
+                                e.target.value,
+                                defaultDate,
+                              )
+                              setCheckInDate(newDate)
+                              form.setValue('checkIn', newDate.toISOString())
+                            }}
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )}
+              />
 
-          <div className="space-y-2">
-            <Label htmlFor="checkOut">Check-out Date *</Label>
-            <Input
-              id="checkOut"
-              type="date"
-              value={checkOut}
-              onChange={(e) => setCheckOut(e.target.value)}
-              required
-            />
-          </div>
+              <FormField
+                name="checkOut"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Check-out Date *</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            'w-full justify-start text-left font-normal',
+                            !checkOutDate && 'text-muted-foreground',
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {formatDateTimeButton(new Date(field.value))}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={checkOutDate ?? defaultDate}
+                          onSelect={(date) => {
+                            if (!date) return
+                            const newDate = updateDateWithTime(
+                              checkOutDate,
+                              date,
+                            )
+                            setCheckOutDate(newDate)
+                            form.setValue('checkOut', newDate.toISOString())
+                          }}
+                        />
+                        <div className="flex items-center gap-2 p-3 border-t">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <Input
+                            type="time"
+                            value={
+                              checkOutDate ? format(checkOutDate, 'HH:mm') : ''
+                            }
+                            onChange={(e) => {
+                              const newDate = updateTimeOnDate(
+                                checkOutDate,
+                                e.target.value,
+                                defaultDate,
+                              )
+                              setCheckOutDate(newDate)
+                              form.setValue('checkOut', newDate.toISOString())
+                            }}
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )}
+              />
 
-          <div className="space-y-2">
-            <Label htmlFor="address">Address *</Label>
-            <Input
-              id="address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Hotel address"
-              required
-            />
-          </div>
+              <FormField
+                name="address"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Address *</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="e.g. 123 Main St, Anytown USA"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          <div className="space-y-2">
-            <Label htmlFor="roomNumber">Room Number</Label>
-            <Input
-              id="roomNumber"
-              value={roomNumber}
-              onChange={(e) => setRoomNumber(e.target.value)}
-              placeholder="e.g. 205"
-            />
-          </div>
+              <FormField
+                name="roomNumber"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Room Number</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="e.g. 205" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={handleCancel}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving
-                ? isEditing
-                  ? 'Saving…'
-                  : 'Adding…'
-                : isEditing
-                  ? 'Save changes'
-                  : 'Add hotel'}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => form.reset}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Save Changes</Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )

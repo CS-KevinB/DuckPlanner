@@ -9,6 +9,7 @@ import path from "path";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
 import { fileURLToPath } from "url";
+import activitiesRouter from "./routes/activity.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,6 +42,7 @@ export default class Server {
     app.use(cors(corsOptions));
     app.all("/api/auth/{*any}", toNodeHandler(auth));
     app.use(express.json());
+    app.use("/api", activitiesRouter);
     app.use(express.urlencoded({ extended: true }));
     app.use((req, res, next) => {
       res.setHeader(

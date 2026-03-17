@@ -16,6 +16,8 @@ datasource db {
 model User {
   id            String    @id
   name          String
+  lastName      String?
+  phoneNumber   String?
   email         String
   image         String?
   emailVerified Boolean   @default(false)
@@ -98,7 +100,10 @@ model Trip {
   hotels     Hotel[]
   activities Activity[]
   rentalCars RentalCar[]
-
+  
+  destination String?
+  lat         Float?
+  lng         Float?
   @@map("trip")
 }
 
@@ -129,7 +134,7 @@ enum EventType {
 model Hotel {
   id         String   @id @default(cuid())
   tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id])
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   checkIn    DateTime
   checkOut   DateTime
   address    String
@@ -151,6 +156,13 @@ model Flight {
   seatNumber    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  departureAirport String?
+  arrivalAirport   String?
+  departureLat     Float?
+  departureLng     Float?
+  arrivalLat       Float?
+  arrivalLng       Float?
 }
 
 model Activity {
@@ -163,6 +175,9 @@ model Activity {
   notes     String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  location String?
+  lat      Float?
+  lng      Float?
 
   @@map("activity")
 }

@@ -3,7 +3,6 @@ import z from 'zod'
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -13,13 +12,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from './ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Calendar, MapPin, User } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -38,8 +31,10 @@ export function Login() {
       password: '',
     },
   })
+
   async function onSubmit(data: z.infer<typeof schema>) {
     const { email, password } = data
+    //await authClient.signIn.email({
     await authClient.signIn.email({
       email,
       password,

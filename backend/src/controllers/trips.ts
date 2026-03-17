@@ -4,6 +4,7 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { del, head, put } from "@vercel/blob";
+import { osmGeocode } from "./geocode.js";
 import { User } from "../lib/types.js";
 
 const prisma = new PrismaClient();
@@ -34,6 +35,9 @@ export async function getTrips(req: Request, res: Response) {
             endDate: true,
             notes: true,
             image: true,
+            destination: true,
+            lat: true,
+            lng: true,
           },
           where: {
             id: trip.tripId,
@@ -124,8 +128,16 @@ async function updateTripImage(
 
 // create a new trip and attendees for the trip
 export async function createTrip(req: Request, res: Response) {
-  const { userId, name, startDate, endDate, attendees, notes } = req.body;
-
+  const { userId, name, startDate, endDate, attendees, notes, destination } =
+    req.body;
+  const geocodeQuery = (destination ?? "").trim() || (name ?? "").trim();
+  let lat: number | null = null;
+  let lng: number | null = null;
+  if (geocodeQuery) {
+    const coords = await osmGeocode(geocodeQuery);
+    lat = coords?.lat ?? null;
+    lng = coords?.lng ?? null;
+  }
   if (!userId) {
     console.error("createTrip: missing userId in request body", req.body);
     res.status(400).json({ error: "User ID is required" });
@@ -141,6 +153,9 @@ export async function createTrip(req: Request, res: Response) {
         endDate: new Date(endDate),
         notes: notes || null,
         image: null,
+        destination: (destination ?? "").trim() || null,
+        lat,
+        lng,
       },
     });
 
@@ -152,6 +167,9 @@ export async function createTrip(req: Request, res: Response) {
         endDate: true,
         notes: true,
         image: true,
+        destination: true,
+        lat: true,
+        lng: true,
       },
       where: {
         id: initialTrip.id,
@@ -198,7 +216,7 @@ export async function createTrip(req: Request, res: Response) {
 export async function updateTrip(req: Request, res: Response) {
   const tripId = req.params.tripId;
   const id = typeof tripId === "string" ? tripId : "";
-  const { name, startDate, endDate, attendees, notes } = req.body;
+  const { name, startDate, endDate, attendees, notes, destination } = req.body;
 
   if (!tripId) {
     console.error("updateTrip: missing tripId in request params", req.params);
@@ -207,8 +225,16 @@ export async function updateTrip(req: Request, res: Response) {
   }
 
   try {
+    const geocodeQuery = (destination ?? "").trim() || (name ?? "").trim();
+    let lat: number | null = null;
+    let lng: number | null = null;
+    if (geocodeQuery) {
+      const coords = await osmGeocode(geocodeQuery);
+      lat = coords?.lat ?? null;
+      lng = coords?.lng ?? null;
+    }
+
     const imageUrl = await getTripImage(id);
-    // updates new data
     const trip = await prisma.trip.update({
       where: { id: id },
       data: {
@@ -217,6 +243,9 @@ export async function updateTrip(req: Request, res: Response) {
         endDate: endDate ? new Date(endDate) : undefined,
         notes: notes !== undefined ? notes : undefined,
         image: imageUrl,
+        destination: (destination ?? "").trim() || null,
+        lat,
+        lng,
       },
     });
 

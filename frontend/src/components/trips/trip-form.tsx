@@ -16,7 +16,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { Camera, ChevronDownIcon, Pencil, Plus, SquarePen } from 'lucide-react'
+import { Camera, ChevronDownIcon, Plus, SquarePen } from 'lucide-react'
 import type { Trip } from './trip-card'
 import z from 'zod'
 import { useForm } from 'react-hook-form'
@@ -44,6 +44,7 @@ interface DataSchema {
   endDate: string
   attendees: string[]
   notes: string
+  destination?: string
   image?: string | undefined
   imageFile?: File | undefined
 }
@@ -60,7 +61,7 @@ async function updateTrip({
   const res = await fetch(`/api/trips/${tripId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...data, userId: userId }),
+    body: JSON.stringify({ ...data, userId }),
   })
   return res.json()
 }
@@ -75,7 +76,7 @@ async function createTrip({
   const res = await fetch(`/api/trips`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...data, userId: userId }),
+    body: JSON.stringify({ ...data, userId }),
   })
   return res.json()
 }
@@ -89,10 +90,7 @@ async function postTripImage({
 }) {
   const form = new FormData()
   form.append('image', image)
-  const response = await fetch(`/api/trips/${tripId}/image`, {
-    body: form,
-    method: 'POST',
-  })
+  await fetch(`/api/trips/${tripId}/image`, { body: form, method: 'POST' })
 }
 
 export default function TripForm({
@@ -109,9 +107,7 @@ export default function TripForm({
     queryKey: ['users'],
     queryFn: async () => {
       const response = await fetch('/api/users')
-      if (!response.ok) {
-        throw new Error('Failed to fetch users')
-      }
+      if (!response.ok) throw new Error('Failed to fetch users')
       return response.json()
     },
   })
@@ -120,6 +116,7 @@ export default function TripForm({
     name: z.string().min(1, { message: 'Trip name is required' }),
     startDate: z.string().min(1, { message: 'Date range is required' }),
     endDate: z.string().min(1),
+    destination: z.string().optional(),
     attendees: z
       .array(z.string())
       .refine(
@@ -145,8 +142,8 @@ export default function TripForm({
   const [open, setOpen] = useState(false)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: initial?.startDate ? new Date(initial?.startDate) : new Date(),
-    to: initial?.endDate ? new Date(initial?.endDate) : new Date(),
+    from: initial?.startDate ? new Date(initial.startDate) : new Date(),
+    to: initial?.endDate ? new Date(initial.endDate) : new Date(),
   })
   const [tags, setTags] = useState<Tag[]>([])
   const [activeTagIndex, setActiveTagIndex] = useState<number | null>(null)
@@ -193,6 +190,7 @@ export default function TripForm({
       name: '',
       startDate: '',
       endDate: '',
+      destination: '',
       attendees: [],
       notes: '',
       imageFile: undefined,
@@ -201,6 +199,7 @@ export default function TripForm({
       name: initial?.name ?? '',
       startDate: initial?.startDate ?? '',
       endDate: initial?.endDate ?? '',
+      destination: (initial as any)?.destination ?? '',
       attendees: attendees?.map((a) => a.email) ?? [],
       notes: initial?.notes ?? '',
     },
@@ -214,34 +213,22 @@ export default function TripForm({
     if (initial) {
       const editedTrip = await handleEdit.mutateAsync({
         tripId: initial.id,
-        userId: userId,
+        userId,
         data,
       })
-      if (data.imageFile) {
+      if (data.imageFile)
         updateImage({ tripId: editedTrip.id, image: data.imageFile })
-      }
     } else {
-      const createdTrip = await handleCreate.mutateAsync({
-        userId: userId,
-        data,
-      })
-      if (data.imageFile) {
+      const createdTrip = await handleCreate.mutateAsync({ userId, data })
+      if (data.imageFile)
         updateImage({ tripId: createdTrip.id, image: data.imageFile })
-      }
     }
     setOpen(false)
   }
 
   useEffect(() => {
     if (attendees) {
-      setTags(
-        attendees?.map((attendee) => {
-          return {
-            text: attendee.email,
-            id: attendee.id,
-          }
-        }),
-      )
+      setTags(attendees.map((a) => ({ text: a.email, id: a.id })))
     }
   }, [attendees])
 
@@ -276,8 +263,7 @@ export default function TripForm({
               className="whitespace-nowrap shrink-0 inline-flex items-center gap-2"
             >
               <span className="flex items-center gap-1">
-                <Plus className="size-4" />
-                Create New Trip
+                <Plus className="size-4" /> Create New Trip
               </span>
             </Button>
           </div>
@@ -293,9 +279,10 @@ export default function TripForm({
               className="space-y-3 w-full"
               onSubmit={form.handleSubmit(onSubmit)}
             >
+              {/* Trip Name */}
               <FormField
                 control={form.control}
-                name={'name'}
+                name="name"
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
@@ -316,9 +303,10 @@ export default function TripForm({
                 )}
               />
 
+              {/* Dates */}
               <FormField
                 control={form.control}
-                name={'startDate'}
+                name="startDate"
                 render={({ field }) => (
                   <FormItem>
                     <Label htmlFor="dates" className="mb-1 block">
@@ -332,7 +320,7 @@ export default function TripForm({
                           data-testid="trip-date-picker"
                           className="hover:bg-input hover:text-current w-full justify-between font-normal"
                         >
-                          {dateRange && dateRange.from && dateRange.to
+                          {dateRange?.from && dateRange?.to
                             ? `${getDateString(dateRange.from.toISOString())} — ${getDateString(dateRange.to.toISOString())}`
                             : 'Select dates'}
                           <ChevronDownIcon />
@@ -351,7 +339,6 @@ export default function TripForm({
                             }}
                             captionLayout="dropdown"
                             onSelect={(value) => {
-                              // value is a Range ({ from?, to? })
                               form.setValue(
                                 'startDate',
                                 value?.from
@@ -375,9 +362,10 @@ export default function TripForm({
                 )}
               />
 
+              {/* Attendees */}
               <FormField
                 control={form.control}
-                name={'attendees'}
+                name="attendees"
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
@@ -385,9 +373,7 @@ export default function TripForm({
                         <FormLabel className="block mb-1">Attendees</FormLabel>
                         <TagInput
                           tags={tags}
-                          setTags={(newTags) => {
-                            setTags(newTags)
-                          }}
+                          setTags={(newTags) => setTags(newTags)}
                           placeholder="Add an email"
                           styleClasses={{
                             inlineTagsContainer:
@@ -412,9 +398,10 @@ export default function TripForm({
                 )}
               />
 
+              {/* Notes */}
               <FormField
                 control={form.control}
-                name={'notes'}
+                name="notes"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="block mb-1">Notes</FormLabel>
@@ -431,42 +418,40 @@ export default function TripForm({
                 )}
               />
 
-              <div>
-                <FormField
-                  control={form.control}
-                  name="imageFile"
-                  render={({ field: { value: _unused, ...field } }) => (
-                    <FormItem>
-                      <FormControl>
-                        <div className="relative">
-                          <label
-                            data-testid="trip-image-label"
-                            className="flex justify-center items-center cursor-pointer border bg-background shadow-xs hover:bg-input dark:bg-input/30 dark:border-input dark:hover:bg-input/50 py-2 text-sm font-medium transition-all duration-200 h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5"
-                            htmlFor="user.imageFile"
-                          >
-                            <Camera className="w-4 h-4" />
-                            Choose Photo
-                            <Input
-                              data-testid="trip-image-input"
-                              type="file"
-                              id="user.imageFile"
-                              placeholder="Enter text..."
-                              className="hidden"
-                              {...field}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.files && e.target.files[0],
-                                )
-                              }
-                            />
-                          </label>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              {/* Photo */}
+              <FormField
+                control={form.control}
+                name="imageFile"
+                render={({ field: { value: _unused, ...field } }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="relative">
+                        <label
+                          data-testid="trip-image-label"
+                          className="flex justify-center items-center cursor-pointer border bg-background shadow-xs hover:bg-input dark:bg-input/30 dark:border-input dark:hover:bg-input/50 py-2 text-sm font-medium transition-all duration-200 h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5"
+                          htmlFor="user.imageFile"
+                        >
+                          <Camera className="w-4 h-4" />
+                          Choose Photo
+                          <Input
+                            data-testid="trip-image-input"
+                            type="file"
+                            id="user.imageFile"
+                            className="hidden"
+                            {...field}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.files && e.target.files[0],
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <div className="flex justify-end gap-2 mt-3">
                 <Button

@@ -1,5 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
 import { clsx, type ClassValue } from 'clsx'
+import { format } from 'date-fns'
 import { twMerge } from 'tailwind-merge'
 
 export function cn(...inputs: ClassValue[]) {
@@ -16,4 +16,32 @@ export function sleep(ms: number) {
 export function getDateString(date: string) {
   const dateArray = date.split('T')[0].split('-')
   return `${dateArray[1]}/${dateArray[2]}/${dateArray[0]}`
+}
+
+export const formatDateTimeButton = (value: Date | null) => {
+  if (!value) return 'Select date & time'
+  return format(value, 'Pp')
+}
+
+export const updateDateWithTime = (
+  baseDate: Date | null,
+  newDate: Date,
+): Date => {
+  if (!baseDate) return newDate
+  const d = new Date(newDate)
+  d.setHours(baseDate.getHours(), baseDate.getMinutes(), 0, 0)
+  return d
+}
+
+export const updateTimeOnDate = (
+  baseDate: Date | null,
+  timeValue: string,
+  fallback: Date,
+): Date => {
+  const [hStr, mStr] = timeValue.split(':')
+  const h = Number(hStr ?? '0')
+  const m = Number(mStr ?? '0')
+  const d = new Date(baseDate ?? fallback)
+  d.setHours(h, m, 0, 0)
+  return d
 }

@@ -100,6 +100,7 @@ model Trip {
   hotels     Hotel[]
   activities Activity[]
   rentalCars RentalCar[]
+  rideshares Rideshare[]
   
   destination String?
   lat         Float?
@@ -182,14 +183,6 @@ model Activity {
   @@map("activity")
 }
 
-model Rideshare {
-  id      String @id @default(cuid())
-  eventId String @unique
-  // Carsson to add necessary additional details (e.g., driver name, vehicle info)
-
-  @@map("rideshare")
-}
-
 model Location {
   id        String   @id @default(cuid())
   name      String
@@ -228,4 +221,24 @@ model RentalCar {
   updatedAt DateTime  @updatedAt
 
   @@map("rental_car")
+}
+
+model Rideshare {
+  id      String @id @default(cuid())
+  tripId  String
+  trip    Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  providerName String
+  pickupTime DateTime?
+  pickupLocation String?
+  dropoffLocation String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  pickupLat Float?
+  pickupLng Float?
+  dropoffLat Float?
+  dropoffLng Float?
+
+  @@map("rideshare")
 }

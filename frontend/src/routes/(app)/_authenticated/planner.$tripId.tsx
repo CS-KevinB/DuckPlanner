@@ -322,6 +322,8 @@ function PlannerPage() {
     )
   }
 
+  console.log('startDate raw:', selectedTrip.startDate)
+  console.log('endDate raw:', selectedTrip.endDate)
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
   const eventsByDay: Record<string, PlannerEvent[]> = {}
   daysBetween.forEach((day) => {
@@ -673,8 +675,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingFlight={editingFlight}
-        tripStart={new Date(selectedTrip.startDate)}
-        tripEnd={new Date(selectedTrip.endDate)}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <AddActivityDialog
@@ -688,8 +690,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingActivity={editingActivity}
-        tripStart={new Date(selectedTrip.startDate)}
-        tripEnd={new Date(selectedTrip.endDate)}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <AddHotelDialog
@@ -703,8 +705,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingHotel={editingHotel}
-        tripStart={new Date(selectedTrip.startDate)}
-        tripEnd={new Date(selectedTrip.endDate)}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <AddRentalCarDialog
@@ -718,8 +720,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingRentalCar={editingRental}
-        tripStart={new Date(selectedTrip.startDate)}
-        tripEnd={new Date(selectedTrip.endDate)}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
@@ -733,10 +735,15 @@ function PlannerPage() {
 
 /* ---------- helpers ---------- */
 
+function parseLocalDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('T')[0].split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
 function getDateRange(start: string, end: string) {
   const arr: Date[] = []
-  let cur = new Date(start)
-  const last = new Date(end)
+  let cur = parseLocalDate(start)
+  const last = parseLocalDate(end)
   while (cur <= last) {
     arr.push(new Date(cur))
     cur.setDate(cur.getDate() + 1)
@@ -761,7 +768,8 @@ function formatDateKey(d: Date) {
 }
 
 function formatReadableDate(d: string | Date) {
-  return new Date(d).toLocaleDateString('en-US', {
+  const date = typeof d === 'string' ? parseLocalDate(d) : d
+  return date.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',

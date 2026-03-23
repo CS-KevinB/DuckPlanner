@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "rideshare" ADD COLUMN     "dropoffLat" DOUBLE PRECISION,
+ADD COLUMN     "dropoffLng" DOUBLE PRECISION,
+ADD COLUMN     "pickupLat" DOUBLE PRECISION,
+ADD COLUMN     "pickupLng" DOUBLE PRECISION;

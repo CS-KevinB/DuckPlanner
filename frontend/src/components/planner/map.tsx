@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-type PinType = 'activity' | 'hotel' | 'flight' | 'rental' | 'trip'
+type PinType = 'activity' | 'hotel' | 'flight' | 'rental' | 'trip' | 'rideshare'
 
 type MapPin = {
   id?: string
@@ -20,6 +20,7 @@ const TYPE_COLOR: Record<PinType, string> = {
   rental: '#06394b',
   flight: '#06394b',
   trip: '#06394b',
+  rideshare: '#06394b',
 }
 
 const TYPE_LABEL: Record<PinType, string> = {
@@ -28,6 +29,7 @@ const TYPE_LABEL: Record<PinType, string> = {
   flight: 'Flights',
   rental: 'Rentals',
   trip: 'Trip',
+  rideshare: 'Rideshares',
 }
 
 function makePinIcon(color: string, size = 28, centerText?: string) {
@@ -81,6 +83,7 @@ const ICONS: Record<PinType, L.DivIcon> = {
   rental: makePinIcon(TYPE_COLOR.rental),
   flight: FLIGHT_ICON,
   trip: makePinIcon('#6a6295'),
+  rideshare: makePinIcon(TYPE_COLOR.rideshare),
 }
 
 export default function Map({ pins }: { pins: MapPin[] }) {
@@ -88,7 +91,14 @@ export default function Map({ pins }: { pins: MapPin[] }) {
   const layerRef = useRef<L.LayerGroup | null>(null)
   const pathLayerRef = useRef<L.LayerGroup | null>(null)
 
-  const allTypes: PinType[] = ['activity', 'hotel', 'flight', 'rental', 'trip']
+  const allTypes: PinType[] = [
+    'activity',
+    'hotel',
+    'flight',
+    'rental',
+    'rideshare',
+    'trip',
+  ]
 
   const [visible, setVisible] = useState<Record<PinType, boolean>>({
     activity: true,
@@ -96,6 +106,7 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     flight: true,
     rental: true,
     trip: true,
+    rideshare: true,
   })
 
   const [showPath, setShowPath] = useState(false)

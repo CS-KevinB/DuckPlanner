@@ -31,6 +31,10 @@ import {
 import Map from '@/components/planner/map'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import {
+  AddRideshareDialog,
+  Rideshare,
+} from '@/components/planner/addRideshare'
 
 interface Trip {
   id: string
@@ -42,11 +46,11 @@ interface Trip {
 
 interface PlannerEvent {
   id: string
-  type: 'flight' | 'hotel' | 'activity' | 'event' | 'rental'
+  type: 'flight' | 'hotel' | 'activity' | 'event' | 'rental' | 'rideshare'
   title: string
   time: string
   location?: string
-  details?: Flight | Activity | Hotel | RentalCar
+  details?: Flight | Activity | Hotel | RentalCar | Rideshare
 }
 
 export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
@@ -64,7 +68,7 @@ function PlannerPage() {
   const queryClient = useQueryClient()
 
   const [openForm, setOpenForm] = useState<
-    'none' | 'event' | 'flight' | 'hotel' | 'activity' | 'rental'
+    'none' | 'event' | 'flight' | 'hotel' | 'activity' | 'rental' | 'rideshare'
   >('none')
   const [activeDay, setActiveDay] = useState<string | null>(null)
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
@@ -72,6 +76,9 @@ function PlannerPage() {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null)
   const [editingHotel, setEditingHotel] = useState<Hotel | null>(null)
   const [editingRental, setEditingRental] = useState<RentalCar | null>(null)
+  const [editingRideshare, setEditingRideshare] = useState<Rideshare | null>(
+    null,
+  )
 
   // ------------------- Queries -------------------
 
@@ -127,6 +134,16 @@ function PlannerPage() {
     enabled: !!tripId,
   })
 
+  const { data: rideshares = [] } = useQuery<Rideshare[]>({
+    queryKey: ['rideshare', 'trip', tripId],
+    queryFn: async () => {
+      const res = await fetch(`/api/rideshare/trip/${tripId}`)
+      if (!res.ok) throw new Error('Failed to fetch rideshares')
+      return res.json()
+    },
+    enabled: !!tripId,
+  })
+
   const selectedTrip = trips.find((t) => t.id === tripId) ?? null
   const loading = !trips.length && activitiesLoading
 
@@ -142,6 +159,7 @@ function PlannerPage() {
       ),
     ),
     ...rentals.flatMap(eventsFromRentalCar),
+    ...rideshares.flatMap(eventsFromRideshare),
   ])
 
   // ------------------- Delete mutations -------------------
@@ -151,6 +169,7 @@ function PlannerPage() {
     queryClient.invalidateQueries({ queryKey: ['hotels', 'trip', tripId] })
     queryClient.invalidateQueries({ queryKey: ['activities', 'trip', tripId] })
     queryClient.invalidateQueries({ queryKey: ['rentals', 'trip', tripId] })
+    queryClient.invalidateQueries({ queryKey: ['rideshare', 'trip', tripId] })
   }
 
   const { mutate: deleteFlight } = useMutation({
@@ -201,6 +220,18 @@ function PlannerPage() {
     onError: () => toast.error('Failed to delete rental'),
   })
 
+  const { mutate: deleteRideshare } = useMutation({
+    mutationFn: (rideshareId: string) =>
+      fetch(`/api/rideshare/${rideshareId}`, { method: 'DELETE' }).then((r) => {
+        if (!r.ok) throw new Error('Failed to delete rideshare')
+      }),
+    onSuccess: () => {
+      invalidateTripData()
+      toast.success('Rideshare deleted')
+    },
+    onError: () => toast.error('Failed to delete rideshare'),
+  })
+
   // ------------------- Edit handlers -------------------
 
   const handleEditFlight = (event: PlannerEvent) => {
@@ -241,6 +272,22 @@ function PlannerPage() {
     setOpenForm('rental')
   }
 
+  const handleEditRideshare = (event: PlannerEvent) => {
+    if (event.type !== 'rideshare' || !event.details) return
+    const rideshare = event.details as Rideshare
+    setEditingRideshare(rideshare)
+    setActiveDay(
+      formatDateKey(
+        new Date(
+          rideshare.pickupTime ||
+            selectedTrip?.startDate ||
+            new Date().toISOString(),
+        ),
+      ),
+    )
+    setOpenForm('rideshare')
+  }
+
   // ------------------- Map pins -------------------
 
   const st: any = selectedTrip
@@ -265,6 +312,7 @@ function PlannerPage() {
       if (ev.type === 'hotel') return !ev.id.endsWith('-checkout')
       if (ev.type === 'activity') return !ev.id.endsWith('-end')
       if (ev.type === 'rental') return !ev.id.endsWith('-dropoff')
+      if (ev.type === 'rideshare') return !ev.id.endsWith('-dropoff')
       return true
     })
     .flatMap((ev) => {
@@ -308,6 +356,31 @@ function PlannerPage() {
           })
         return pins
       }
+      if (ev.type === 'rideshare') {
+        const r = ev.details as any
+        const pins: any[] = []
+        if (r?.pickupLat != null && r?.pickupLng != null)
+          pins.push({
+            id: `${r.id}-pickup`,
+            name: `${r.providerName} Pickup`,
+            type: 'rideshare' as const,
+            location: r.pickupLocation ?? null,
+            lat: r.pickupLat,
+            lng: r.pickupLng,
+            time: r.pickupTime ?? ev.time,
+          })
+        if (r?.dropoffLat != null && r?.dropoffLng != null)
+          pins.push({
+            id: `${r.id}-dropoff`,
+            name: `${r.providerName} Drop-off`,
+            type: 'rideshare' as const,
+            location: r.dropoffLocation ?? null,
+            lat: r.dropoffLat,
+            lng: r.dropoffLng,
+            time: ev.time,
+          })
+        return pins
+      }
       return []
     })
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
@@ -322,6 +395,8 @@ function PlannerPage() {
     )
   }
 
+  console.log('startDate raw:', selectedTrip.startDate)
+  console.log('endDate raw:', selectedTrip.endDate)
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
   const eventsByDay: Record<string, PlannerEvent[]> = {}
   daysBetween.forEach((day) => {
@@ -339,6 +414,8 @@ function PlannerPage() {
         return <MapPin className="w-4 h-4 text-purple-600" />
       case 'rental':
         return <Car className="w-4 h-4 text-orange-600" />
+      case 'rideshare':
+        return <Car className="w-4 h-4 text-red-600" />
       default:
         return <Clock className="w-4 h-4" />
     }
@@ -411,7 +488,9 @@ function PlannerPage() {
                         ? 'bg-purple-50 border-purple-100 hover:bg-purple-100'
                         : ev.type === 'rental'
                           ? 'bg-orange-50 border-orange-100 hover:bg-orange-100'
-                          : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
+                          : ev.type === 'rideshare'
+                            ? 'bg-red-50 border-red-100 hover:bg-red-100'
+                            : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
 
                   const isHotel = ev.type === 'hotel'
 
@@ -523,6 +602,28 @@ function PlannerPage() {
                               }
                               className="p-2 hover:bg-orange-200 rounded-md transition-colors"
                               title="Delete rental"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
+                        )}
+                        {ev.type === 'rideshare' && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditRideshare(ev)}
+                              className="p-2 hover:bg-red-200 rounded-md transition-colors"
+                              title="Edit rideshare"
+                            >
+                              <Edit2 className="w-4 h-4 text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() =>
+                                deleteRideshare(
+                                  ev.id.replace(/-(pickup|dropoff)$/, ''),
+                                )
+                              }
+                              className="p-2 hover:bg-red-200 rounded-md transition-colors"
+                              title="Delete rideshare"
                             >
                               <Trash2 className="w-4 h-4 text-red-600" />
                             </button>
@@ -651,6 +752,50 @@ function PlannerPage() {
                               )}
                             </>
                           )}
+                          {ev.type === 'rideshare' &&
+                            'providerName' in ev.details && (
+                              <>
+                                <p>
+                                  <span className="font-medium">Provider:</span>{' '}
+                                  {ev.details.providerName}
+                                </p>
+                                {'pickupTime' in ev.details &&
+                                  ev.details.pickupTime && (
+                                    <p>
+                                      <span className="font-medium">
+                                        Pickup:
+                                      </span>{' '}
+                                      {formatFullDateTime(
+                                        ev.details.pickupTime,
+                                      )}
+                                    </p>
+                                  )}
+                                {'pickupLocation' in ev.details &&
+                                  ev.details.pickupLocation && (
+                                    <p>
+                                      <span className="font-medium">
+                                        Pickup:
+                                      </span>{' '}
+                                      {ev.details.pickupLocation}
+                                    </p>
+                                  )}
+                                {'dropoffLocation' in ev.details &&
+                                  ev.details.dropoffLocation && (
+                                    <p>
+                                      <span className="font-medium">
+                                        Drop-off:
+                                      </span>{' '}
+                                      {ev.details.dropoffLocation}
+                                    </p>
+                                  )}
+                                {'notes' in ev.details && ev.details.notes && (
+                                  <p>
+                                    <span className="font-medium">Notes:</span>{' '}
+                                    {ev.details.notes}
+                                  </p>
+                                )}
+                              </>
+                            )}
                         </div>
                       )}
                     </div>
@@ -673,6 +818,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingFlight={editingFlight}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <AddActivityDialog
@@ -686,6 +833,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingActivity={editingActivity}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <AddHotelDialog
@@ -699,6 +848,8 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingHotel={editingHotel}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <AddRentalCarDialog
@@ -712,6 +863,23 @@ function PlannerPage() {
           activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
         }
         editingRentalCar={editingRental}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
+      />
+
+      <AddRideshareDialog
+        open={openForm === 'rideshare'}
+        onOpenChange={(open) => {
+          if (!open) setEditingRideshare(null)
+          setOpenForm(open ? 'rideshare' : 'none')
+        }}
+        tripId={selectedTrip.id}
+        defaultDate={
+          activeDay ? new Date(activeDay) : new Date(selectedTrip.startDate)
+        }
+        editingRideshare={editingRideshare}
+        tripStart={parseLocalDate(selectedTrip.startDate)}
+        tripEnd={parseLocalDate(selectedTrip.endDate)}
       />
 
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
@@ -725,10 +893,15 @@ function PlannerPage() {
 
 /* ---------- helpers ---------- */
 
+function parseLocalDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('T')[0].split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
 function getDateRange(start: string, end: string) {
   const arr: Date[] = []
-  let cur = new Date(start)
-  const last = new Date(end)
+  let cur = parseLocalDate(start)
+  const last = parseLocalDate(end)
   while (cur <= last) {
     arr.push(new Date(cur))
     cur.setDate(cur.getDate() + 1)
@@ -753,7 +926,8 @@ function formatDateKey(d: Date) {
 }
 
 function formatReadableDate(d: string | Date) {
-  return new Date(d).toLocaleDateString('en-US', {
+  const date = typeof d === 'string' ? parseLocalDate(d) : d
+  return date.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -835,6 +1009,18 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
       location: activity.location ?? undefined,
       details: activity,
     },
+    ...(activity.endTime
+      ? [
+          {
+            id: `${activity.id}-end`,
+            type: 'activity' as const,
+            title: `${activity.name} (End)`,
+            time: activity.endTime,
+            location: activity.location ?? undefined,
+            details: activity,
+          },
+        ]
+      : []),
   ]
 }
 
@@ -853,6 +1039,18 @@ function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
       title: 'Rental Drop-off',
       time: rental.dropoffTime ?? new Date().toISOString(),
       details: rental,
+    },
+  ]
+}
+
+function eventsFromRideshare(rideshare: Rideshare): PlannerEvent[] {
+  return [
+    {
+      id: rideshare.id!,
+      type: 'rideshare',
+      title: 'Rideshare Pickup',
+      time: rideshare.pickupTime ?? new Date().toISOString(),
+      details: rideshare,
     },
   ]
 }

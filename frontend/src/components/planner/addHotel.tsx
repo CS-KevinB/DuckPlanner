@@ -1,17 +1,31 @@
-import { useState, useMemo } from 'react'
-
+import * as React from 'react'
+import { format } from 'date-fns'
+import { Calendar as CalendarIcon, Clock } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from '@/components/ui/popover'
+import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import {
+  cn,
+  formatDateTimeButton,
+  updateDateWithTime,
+  updateTimeOnDate,
+} from '@/lib/utils'
 import z from 'zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -22,17 +36,12 @@ import {
   FormLabel,
   FormMessage,
 } from '../ui/form'
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import { CalendarIcon, Clock } from 'lucide-react'
-import { Calendar } from '../ui/calendar'
-import { format } from 'date-fns'
-import { cn } from '@/lib/utils'
 
 export interface Hotel {
   id?: string
   tripId: string
-  checkIn: string // YYYY-MM-DD
-  checkOut: string // YYYY-MM-DD
+  checkIn: string
+  checkOut: string
   address: string
   roomNumber?: string | null
 }
@@ -43,14 +52,22 @@ interface AddHotelDialogProps {
   tripId: string
   defaultDate: Date
   editingHotel?: Hotel | null
+  tripStart: Date
+  tripEnd: Date
 }
 
 const formSchema = z.object({
-  checkIn: z.string().min(10, 'Check-in date is required'),
-  checkOut: z.string().min(10, 'Check-out date is required'),
+  checkIn: z.string().min(1, 'Check-in date is required'),
+  checkOut: z.string().min(1, 'Check-out date is required'),
   address: z.string().min(1, 'Address is required'),
   roomNumber: z.string().optional(),
 })
+
+function clampToRange(date: Date, start: Date, end: Date): Date {
+  if (date < start) return new Date(start)
+  if (date > end) return new Date(end)
+  return date
+}
 
 async function updateHotelFn({
   hotelId,
@@ -82,15 +99,32 @@ export function AddHotelDialog({
   tripId,
   defaultDate,
   editingHotel,
+  tripStart,
+  tripEnd,
 }: AddHotelDialogProps) {
   const isEditing = !!editingHotel
-
-  const [checkInDate, setCheckInDate] = useState<Date | null>(defaultDate)
-  const [checkOutDate, setCheckOutDate] = useState<Date | null>(defaultDate)
+  const [checkInDate, setCheckInDate] = React.useState<Date | null>(null)
+  const [checkOutDate, setCheckOutDate] = React.useState<Date | null>(null)
 
   const queryClient = useQueryClient()
 
-  const fallbackDate = useMemo(() => new Date().toISOString(), [])
+  useEffect(() => {
+    if (!open) return
+    const clampedCheckIn = clampToRange(
+      editingHotel?.checkIn ? new Date(editingHotel.checkIn) : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    const clampedCheckOut = clampToRange(
+      editingHotel?.checkOut ? new Date(editingHotel.checkOut) : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    setCheckInDate(clampedCheckIn)
+    setCheckOutDate(clampedCheckOut)
+    form.setValue('checkIn', clampedCheckIn.toISOString())
+    form.setValue('checkOut', clampedCheckOut.toISOString())
+  }, [open])
 
   const { mutate: updateHotel } = useMutation({
     mutationFn: updateHotelFn,
@@ -113,50 +147,42 @@ export function AddHotelDialog({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      checkIn: editingHotel?.checkIn ?? fallbackDate,
-      checkOut: editingHotel?.checkOut ?? fallbackDate,
-      address: editingHotel?.address ?? '',
-      roomNumber: editingHotel?.roomNumber ?? '',
-    },
-    values: {
-      checkIn: editingHotel?.checkIn ?? fallbackDate,
-      checkOut: editingHotel?.checkOut ?? fallbackDate,
+      checkIn: '',
+      checkOut: '',
       address: editingHotel?.address ?? '',
       roomNumber: editingHotel?.roomNumber ?? '',
     },
   })
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
+    if (!data.checkIn) {
+      toast.error('Check-in date is required')
+      return
+    }
+
+    if (!data.checkOut) {
+      toast.error('Check-out date is required')
+      return
+    }
+
+    if (!data.address || data.address.trim() === '') {
+      toast.error('Address is required')
+      return
+    }
+
+    const checkIn = new Date(data.checkIn)
+    const checkOut = new Date(data.checkOut)
+
+    if (checkOut <= checkIn) {
+      toast.error('Check-out must be after check-in')
+      return
+    }
+
     if (editingHotel && editingHotel.id) {
       updateHotel({ hotelId: editingHotel.id, data: { ...data, tripId } })
     } else {
       createHotel({ data: { ...data, tripId } })
     }
-  }
-
-  const formatDateTimeButton = (value: Date | null) => {
-    if (!value) return 'Select date & time'
-    return format(value, 'Pp')
-  }
-
-  const updateDateWithTime = (baseDate: Date | null, newDate: Date): Date => {
-    if (!baseDate) return newDate
-    const d = new Date(newDate)
-    d.setHours(baseDate.getHours(), baseDate.getMinutes(), 0, 0)
-    return d
-  }
-
-  const updateTimeOnDate = (
-    baseDate: Date | null,
-    timeValue: string,
-    fallback: Date,
-  ): Date => {
-    const [hStr, mStr] = timeValue.split(':')
-    const h = Number(hStr ?? '0')
-    const m = Number(mStr ?? '0')
-    const d = new Date(baseDate ?? fallback)
-    d.setHours(h, m, 0, 0)
-    return d
   }
 
   return (
@@ -185,13 +211,19 @@ export function AddHotelDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={checkInDate ?? defaultDate}
+                          selected={checkInDate ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(
@@ -243,13 +275,19 @@ export function AddHotelDialog({
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formatDateTimeButton(new Date(field.value))}
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={checkOutDate ?? defaultDate}
+                          selected={checkOutDate ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
                           onSelect={(date) => {
                             if (!date) return
                             const newDate = updateDateWithTime(
@@ -316,11 +354,11 @@ export function AddHotelDialog({
               />
             </div>
 
-            <DialogFooter className="mt-6">
+            <DialogFooter className="mt-4">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => form.reset}
+                onClick={() => onOpenChange(false)}
               >
                 Cancel
               </Button>

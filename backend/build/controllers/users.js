@@ -74,3 +74,96 @@ export async function postUserImage(req, res) {
     throw new Error(`Failed to upload image: ${error}`);
   }
 }
+// get the users last name from the db
+export async function getUserLastName(req, res) {
+  try {
+    const { userId } = req.params;
+    if (!userId || Array.isArray(userId)) {
+      return res.status(400).json({ error: "Invalid userId" });
+    }
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { lastName: true },
+    });
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    return res.json({ lastName: user.lastName ?? null });
+  } catch (error) {
+    console.error("getUserLastName error:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}
+//update the users last name in the db
+export async function postUserLastName(req, res) {
+  try {
+    const { userId } = req.params;
+    if (!userId || Array.isArray(userId)) {
+      return res.status(400).json({ error: "Invalid userId" });
+    }
+    const { lastName } = req.body ?? {};
+    if (lastName === undefined) {
+      return res.status(400).json({ error: "lastName is required" });
+    }
+    const normalizedLastName = lastName === "" ? null : lastName;
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { lastName: normalizedLastName },
+      select: { id: true, lastName: true },
+    });
+    return res.json({ user: updated });
+  } catch (error) {
+    console.error("postUserLastName error:", error);
+    if (error?.code === "P2025") {
+      return res.status(404).json({ error: "User not found" });
+    }
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}
+// get the users phone number from the db and return it in the response,
+// if the user doesn't have a phone number return null, if the user doesn't exist return 404
+export async function getUserPhoneNumber(req, res) {
+  try {
+    const { userId } = req.params;
+    if (!userId || Array.isArray(userId)) {
+      return res.status(400).json({ error: "Invalid userId" });
+    }
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { phoneNumber: true },
+    });
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    return res.json({ phoneNumber: user.phoneNumber ?? null });
+  } catch (error) {
+    console.error("getUserPhoneNumber error:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}
+// update the users phone number in the db
+export async function postUserPhoneNumber(req, res) {
+  try {
+    const { userId } = req.params;
+    if (!userId || Array.isArray(userId)) {
+      return res.status(400).json({ error: "Invalid userId" });
+    }
+    const { phoneNumber } = req.body ?? {};
+    if (phoneNumber === undefined) {
+      return res.status(400).json({ error: "phoneNumber is required" });
+    }
+    const normalizedPhone = phoneNumber === "" ? null : phoneNumber;
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { phoneNumber: normalizedPhone },
+      select: { id: true, phoneNumber: true },
+    });
+    return res.json({ user: updated });
+  } catch (error) {
+    console.error("postUserPhoneNumber error:", error);
+    if (error?.code === "P2025") {
+      return res.status(404).json({ error: "User not found" });
+    }
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}

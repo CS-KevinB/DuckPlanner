@@ -151,7 +151,8 @@ export async function postUserLastName(req: Request, res: Response) {
   }
 }
 
-//get the users phone number from the db and return it in the response, if the user doesn't have a phone number return null, if the user doesn't exist return 404
+// get the users phone number from the db and return it in the response,
+// if the user doesn't have a phone number return null, if the user doesn't exist return 404
 export async function getUserPhoneNumber(req: Request, res: Response) {
   try {
     const { userId } = req.params;
@@ -175,7 +176,8 @@ export async function getUserPhoneNumber(req: Request, res: Response) {
     return res.status(500).json({ error: "Internal server error" });
   }
 }
-//update the users phone number in the db
+
+// update the users phone number in the db
 export async function postUserPhoneNumber(req: Request, res: Response) {
   try {
     const { userId } = req.params;
@@ -191,17 +193,6 @@ export async function postUserPhoneNumber(req: Request, res: Response) {
     }
 
     const normalizedPhone = phoneNumber === "" ? null : phoneNumber;
-
-    // Validate format if not null
-    if (normalizedPhone !== null) {
-      const phoneRegex = /^(\+?\d{1,3}-)?\d{3}-\d{3}-\d{4}$/;
-      if (!phoneRegex.test(normalizedPhone)) {
-        return res.status(400).json({
-          error:
-            "Phone number must be in format 777-777-7777 or +1-777-777-7777",
-        });
-      }
-    }
 
     const updated = await prisma.user.update({
       where: { id: userId },

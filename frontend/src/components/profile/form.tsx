@@ -96,6 +96,38 @@ async function updateUserName({ name }: { name: string }) {
   })
 }
 
+async function updateUserPhoneNumber({
+  userId,
+  phoneNumber,
+}: {
+  userId: string
+  phoneNumber: string
+}) {
+  const response = await fetch(`/api/users/${userId}/phonenumber`, {
+    body: JSON.stringify({ phoneNumber }),
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+}
+
+async function updateUserLastName({
+  userId,
+  lastName,
+}: {
+  userId: string
+  lastName: string
+}) {
+  const response = await fetch(`/api/users/${userId}/lastname`, {
+    body: JSON.stringify({ lastName }),
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+}
+
 export function ProfileForm({ user }: { user: User }) {
   const [blob, setBlob] = useState<PutBlobResult | null>(null)
 
@@ -137,6 +169,29 @@ export function ProfileForm({ user }: { user: User }) {
       return response.json()
     },
   })
+
+  const { data: lastName } = useQuery({
+    queryKey: ['user', userId, 'lastName'],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${userId}/lastname`)
+      if (!response.ok) {
+        throw new Error('Failed to fetch user')
+      }
+      return response.json()
+    },
+  })
+
+  const { data: phoneNumber } = useQuery({
+    queryKey: ['user', userId, 'phoneNumber'],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${userId}/phonenumber`)
+      if (!response.ok) {
+        throw new Error('Failed to fetch user')
+      }
+      return response.json()
+    },
+  })
+
   // useMutation SETTER
   const { mutate: changeImage } = useMutation({
     mutationFn: updateUserImage,
@@ -149,6 +204,7 @@ export function ProfileForm({ user }: { user: User }) {
       console.error(error)
     },
   })
+
   const { mutate: changeName } = useMutation({
     mutationFn: updateUserName,
     onSuccess: () => {
@@ -159,6 +215,7 @@ export function ProfileForm({ user }: { user: User }) {
       console.error(error)
     },
   })
+
   const { mutate: updatePrefs } = useMutation({
     mutationFn: updatePreferences,
     onSuccess: () => {
@@ -170,6 +227,7 @@ export function ProfileForm({ user }: { user: User }) {
       console.error(error)
     },
   })
+
   const { mutate: changePassword } = useMutation({
     mutationFn: updatePassword,
     onSuccess: () => {
@@ -180,6 +238,33 @@ export function ProfileForm({ user }: { user: User }) {
       console.error(error)
     },
   })
+
+  const { mutate: updatePhoneNumber } = useMutation({
+    mutationFn: updateUserPhoneNumber,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['user', userId, 'phoneNumber'],
+      })
+      toast.success('Phone number updated successfully')
+    },
+    onError: (error) => {
+      toast.error('Failed to update phone number')
+      console.error(error)
+    },
+  })
+
+  const { mutate: updateLastName } = useMutation({
+    mutationFn: updateUserLastName,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user', userId, 'lastName'] })
+      toast.success('Last name updated successfully')
+    },
+    onError: (error) => {
+      toast.error('Failed to update last name')
+      console.error(error)
+    },
+  })
+
   const transportation = prefs.find(
     (pref) => pref.type === 'transportation',
   )?.value
@@ -200,8 +285,8 @@ export function ProfileForm({ user }: { user: User }) {
     values: {
       user: {
         name: user.name,
-        lastName: user.lastName ?? '',
-        phoneNumber: user.phoneNumber ?? '',
+        lastName: lastName?.lastName ?? '',
+        phoneNumber: phoneNumber?.phoneNumber ?? '',
         email: user.email,
         image: blob?.url || '',
       },
@@ -233,6 +318,15 @@ export function ProfileForm({ user }: { user: User }) {
           currentPass: data.user.currentPassword,
           newPass: data.user.newPassword,
         })
+      }
+      if (dirtyFields.user?.phoneNumber && data.user.phoneNumber) {
+        updatePhoneNumber({
+          userId: userId,
+          phoneNumber: data.user.phoneNumber,
+        })
+      }
+      if (dirtyFields.user?.lastName && data.user.lastName) {
+        updateLastName({ userId: userId, lastName: data.user.lastName })
       }
       if (
         dirtyFields.preferences &&

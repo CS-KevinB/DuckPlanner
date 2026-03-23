@@ -100,7 +100,11 @@ model Trip {
   hotels     Hotel[]
   activities Activity[]
   rentalCars RentalCar[]
-
+  rideshares Rideshare[]
+  
+  destination String?
+  lat         Float?
+  lng         Float?
   @@map("trip")
 }
 
@@ -131,7 +135,7 @@ enum EventType {
 model Hotel {
   id         String   @id @default(cuid())
   tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id])
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   checkIn    DateTime
   checkOut   DateTime
   address    String
@@ -153,6 +157,13 @@ model Flight {
   seatNumber    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  departureAirport String?
+  arrivalAirport   String?
+  departureLat     Float?
+  departureLng     Float?
+  arrivalLat       Float?
+  arrivalLng       Float?
 }
 
 model Activity {
@@ -165,16 +176,11 @@ model Activity {
   notes     String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  location String?
+  lat      Float?
+  lng      Float?
 
   @@map("activity")
-}
-
-model Rideshare {
-  id      String @id @default(cuid())
-  eventId String @unique
-  // Carsson to add necessary additional details (e.g., driver name, vehicle info)
-
-  @@map("rideshare")
 }
 
 model Location {
@@ -215,4 +221,24 @@ model RentalCar {
   updatedAt DateTime  @updatedAt
 
   @@map("rental_car")
+}
+
+model Rideshare {
+  id      String @id @default(cuid())
+  tripId  String
+  trip    Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  providerName String
+  pickupTime DateTime?
+  pickupLocation String?
+  dropoffLocation String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  pickupLat Float?
+  pickupLng Float?
+  dropoffLat Float?
+  dropoffLng Float?
+
+  @@map("rideshare")
 }

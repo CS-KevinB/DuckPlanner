@@ -1,10 +1,8 @@
-import * as React from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Popover,
   PopoverTrigger,
@@ -14,11 +12,18 @@ import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import z from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { useEffect, useState } from 'react'
+import { Form, FormField, FormItem, FormLabel } from '../ui/form'
 
 export interface Flight {
   id?: string
@@ -27,6 +32,12 @@ export interface Flight {
   arrivalTime?: string | null
   flightNumber?: string
   seatNumber?: string
+  departureAirport?: string | null
+  arrivalAirport?: string | null
+  departureLat?: number | null
+  departureLng?: number | null
+  arrivalLat?: number | null
+  arrivalLng?: number | null
 }
 
 interface AddFlightDialogProps {
@@ -34,9 +45,48 @@ interface AddFlightDialogProps {
   onOpenChange: (open: boolean) => void
   defaultDate: Date
   tripId: string
-  onAdd: (flight: Flight) => void
   editingFlight?: Flight | null
-  onUpdate?: (flight: Flight) => void
+  tripStart: Date
+  tripEnd: Date
+}
+
+const formSchema = z.object({
+  departureTime: z.string(),
+  arrivalTime: z.string(),
+  flightNumber: z.string(),
+  seatNumber: z.string(),
+  departureAirport: z.string(),
+  arrivalAirport: z.string(),
+})
+
+function clampToRange(date: Date, start: Date, end: Date): Date {
+  if (date < start) return new Date(start)
+  if (date > end) return new Date(end)
+  return date
+}
+
+async function updateFlightFn({
+  flightId,
+  data,
+}: {
+  flightId: string
+  data: Flight
+}) {
+  const response = await fetch(`/api/flights/${flightId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return response.json()
+}
+
+async function createFlightFn({ data }: { data: Flight }) {
+  const response = await fetch('/api/flights', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return response.json()
 }
 
 export function AddFlightDialog({
@@ -44,100 +94,107 @@ export function AddFlightDialog({
   onOpenChange,
   defaultDate,
   tripId,
-  onAdd,
   editingFlight,
-  onUpdate,
+  tripStart,
+  tripEnd,
 }: AddFlightDialogProps) {
   const isEditing = !!editingFlight
+  const [departureDate, setDepartureDate] = useState<Date | null>(null)
+  const [arrivalDate, setArrivalDate] = useState<Date | null>(null)
 
-  const [departureDate, setDepartureDate] = React.useState<Date | null>(
-    defaultDate,
-  )
-  const [arrivalDate, setArrivalDate] = React.useState<Date | null>(null)
-  const [flightNumber, setFlightNumber] = React.useState('')
-  const [seatNumber, setSeatNumber] = React.useState('')
-  const [saving, setSaving] = React.useState(false)
+  const queryClient = useQueryClient()
 
-  // when dialog opens, populate fields
-  React.useEffect(() => {
+  useEffect(() => {
     if (!open) return
+    const clampedDeparture = clampToRange(
+      editingFlight?.departureTime
+        ? new Date(editingFlight.departureTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    const clampedArrival = clampToRange(
+      editingFlight?.arrivalTime
+        ? new Date(editingFlight.arrivalTime)
+        : defaultDate,
+      tripStart,
+      tripEnd,
+    )
+    setDepartureDate(clampedDeparture)
+    setArrivalDate(clampedArrival)
+    form.setValue('departureTime', clampedDeparture.toISOString())
+    form.setValue('arrivalTime', clampedArrival.toISOString())
+  }, [open])
 
-    if (isEditing && editingFlight) {
-      setDepartureDate(new Date(editingFlight.departureTime))
-      setArrivalDate(
-        editingFlight.arrivalTime ? new Date(editingFlight.arrivalTime) : null,
-      )
-      setFlightNumber(editingFlight.flightNumber ?? '')
-      setSeatNumber(editingFlight.seatNumber ?? '')
-    } else {
-      setDepartureDate(defaultDate)
-      setArrivalDate(null)
-      setFlightNumber('')
-      setSeatNumber('')
+  const { mutate: updateFlight } = useMutation({
+    mutationFn: updateFlightFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['flights', 'trip', tripId] })
+      toast.success('Flight updated successfully')
+      onOpenChange(false)
+    },
+  })
+
+  const { mutate: createFlight } = useMutation({
+    mutationFn: createFlightFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['flights', 'trip', tripId] })
+      toast.success('Flight created successfully')
+      onOpenChange(false)
+    },
+  })
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      departureTime: '',
+      arrivalTime: '',
+      flightNumber: editingFlight?.flightNumber ?? '',
+      seatNumber: editingFlight?.seatNumber ?? '',
+      departureAirport: editingFlight?.departureAirport ?? '',
+      arrivalAirport: editingFlight?.arrivalAirport ?? '',
+    },
+  })
+
+  async function onSubmit(data: z.infer<typeof formSchema>) {
+    if (!data.departureTime) {
+      toast.error('Departure time is required')
+      return
     }
-  }, [open, isEditing, editingFlight, defaultDate])
+
+    if (!data.arrivalTime) {
+      toast.error('Arrival time is required')
+      return
+    }
+
+    if (!data.departureAirport || data.departureAirport.trim() === '') {
+      toast.error('Departure airport/city is required')
+      return
+    }
+
+    if (!data.arrivalAirport || data.arrivalAirport.trim() === '') {
+      toast.error('Arrival airport/city is required')
+      return
+    }
+
+    const departure = new Date(data.departureTime)
+    const arrival = new Date(data.arrivalTime)
+
+    if (arrival <= departure) {
+      toast.error('Arrival time must be after departure time')
+      return
+    }
+
+    if (editingFlight && editingFlight.id) {
+      updateFlight({ flightId: editingFlight.id, data: { ...data, tripId } })
+    } else {
+      createFlight({ data: { ...data, tripId } })
+    }
+  }
 
   const formatDateTimeButton = (value: Date | null) => {
     if (!value) return 'Select date & time'
     return format(value, 'Pp')
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!departureDate) return
-
-    setSaving(true)
-    try {
-      const departureIso = departureDate.toISOString()
-      const arrivalIso = arrivalDate ? arrivalDate.toISOString() : null
-
-      if (isEditing && editingFlight && onUpdate) {
-        // PUT /api/flights/:id
-        const res = await fetch(`/api/flights/${editingFlight.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tripId: editingFlight.tripId,
-            departureTime: departureIso,
-            arrivalTime: arrivalIso,
-            flightNumber: flightNumber || null,
-            seatNumber: seatNumber || null,
-          }),
-        })
-
-        if (!res.ok) {
-          console.error('Failed to update flight', await res.text())
-        } else {
-          const updated: Flight = await res.json()
-          onUpdate(updated)
-        }
-      } else {
-        // POST /api/flights
-        const res = await fetch('/api/flights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tripId,
-            departureTime: departureIso,
-            arrivalTime: arrivalIso,
-            flightNumber: flightNumber || null,
-            seatNumber: seatNumber || null,
-          }),
-        })
-
-        if (!res.ok) {
-          console.error('Failed to create flight', await res.text())
-          return
-        }
-
-        const created: Flight = await res.json()
-        onAdd(created)
-      }
-
-      onOpenChange(false)
-    } finally {
-      setSaving(false)
-    }
   }
 
   const updateDateWithTime = (baseDate: Date | null, newDate: Date): Date => {
@@ -163,133 +220,205 @@ export function AddFlightDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-2">
-            {/* Departure */}
-            <div className="space-y-2">
-              <Label>Departure Time</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !departureDate && 'text-muted-foreground',
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formatDateTimeButton(departureDate)}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={departureDate ?? defaultDate}
-                    onSelect={(date) => {
-                      if (!date) return
-                      setDepartureDate((prev) => updateDateWithTime(prev, date))
-                    }}
-                    initialFocus
-                  />
-                  <div className="flex items-center gap-2 p-3 border-t">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <Input
-                      type="time"
-                      value={
-                        departureDate ? format(departureDate, 'HH:mm') : ''
-                      }
-                      onChange={(e) =>
-                        setDepartureDate((prev) =>
-                          updateTimeOnDate(prev, e.target.value, defaultDate),
-                        )
-                      }
-                    />
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Edit Flight' : 'Add Flight'}</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className="flex flex-col gap-4">
+              {/* Departure time */}
+              <FormField
+                name="departureTime"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Departure Time</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            'w-full justify-start text-left font-normal',
+                            !departureDate && 'text-muted-foreground',
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={departureDate ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
+                          onSelect={(date) => {
+                            if (!date) return
+                            const newDate = updateDateWithTime(
+                              departureDate,
+                              date,
+                            )
+                            setDepartureDate(newDate)
+                            form.setValue(
+                              'departureTime',
+                              newDate.toISOString(),
+                            )
+                          }}
+                        />
+                        <div className="flex items-center gap-2 p-3 border-t">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <Input
+                            type="time"
+                            value={
+                              departureDate
+                                ? format(departureDate, 'HH:mm')
+                                : ''
+                            }
+                            onChange={(e) => {
+                              const newDate = updateTimeOnDate(
+                                departureDate,
+                                e.target.value,
+                                defaultDate,
+                              )
+                              setDepartureDate(newDate)
+                              form.setValue(
+                                'departureTime',
+                                newDate.toISOString(),
+                              )
+                            }}
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )}
+              />
 
-            {/* Arrival */}
-            <div className="space-y-2">
-              <Label>Arrival Time</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !arrivalDate && 'text-muted-foreground',
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formatDateTimeButton(arrivalDate)}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={arrivalDate ?? departureDate ?? defaultDate}
-                    onSelect={(date) => {
-                      if (!date) return
-                      setArrivalDate((prev) => updateDateWithTime(prev, date))
-                    }}
-                    initialFocus
-                  />
-                  <div className="flex items-center gap-2 p-3 border-t">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <Input
-                      type="time"
-                      value={arrivalDate ? format(arrivalDate, 'HH:mm') : ''}
-                      onChange={(e) =>
-                        setArrivalDate((prev) =>
-                          updateTimeOnDate(
-                            prev,
-                            e.target.value,
-                            departureDate ?? defaultDate,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
+              {/* Arrival time */}
+              <FormField
+                name="arrivalTime"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Arrival Time</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            'w-full justify-start text-left font-normal',
+                            !arrivalDate && 'text-muted-foreground',
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {formatDateTimeButton(
+                            field.value ? new Date(field.value) : null,
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={arrivalDate ?? undefined}
+                          disabled={{
+                            before: new Date(tripStart),
+                            after: new Date(tripEnd),
+                          }}
+                          onSelect={(date) => {
+                            if (!date) return
+                            const newDate = updateDateWithTime(
+                              arrivalDate,
+                              date,
+                            )
+                            setArrivalDate(newDate)
+                            form.setValue('arrivalTime', newDate.toISOString())
+                          }}
+                        />
+                        <div className="flex items-center gap-2 p-3 border-t">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <Input
+                            type="time"
+                            value={
+                              arrivalDate ? format(arrivalDate, 'HH:mm') : ''
+                            }
+                            onChange={(e) => {
+                              const newDate = updateTimeOnDate(
+                                arrivalDate,
+                                e.target.value,
+                                defaultDate,
+                              )
+                              setArrivalDate(newDate)
+                              form.setValue(
+                                'arrivalTime',
+                                newDate.toISOString(),
+                              )
+                            }}
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )}
+              />
 
-            {/* Flight number */}
-            <div className="space-y-2">
-              <Label>Flight Number</Label>
-              <Input
-                placeholder="EK 654"
-                value={flightNumber}
-                onChange={(e) => setFlightNumber(e.target.value)}
+              <FormField
+                name="departureAirport"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Departure Airport / City</FormLabel>
+                    <Input placeholder="CLT / Charlotte Airport" {...field} />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                name="arrivalAirport"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Arrival Airport / City</FormLabel>
+                    <Input placeholder="JFK / New York" {...field} />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                name="flightNumber"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Flight Number</FormLabel>
+                    <Input placeholder="EK 654" {...field} />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                name="seatNumber"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Seat Number</FormLabel>
+                    <Input placeholder="12A" {...field} />
+                  </FormItem>
+                )}
               />
             </div>
 
-            {/* Seat number */}
-            <div className="space-y-2">
-              <Label>Seat Number</Label>
-              <Input
-                placeholder="12A"
-                value={seatNumber}
-                onChange={(e) => setSeatNumber(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <DialogFooter className="mt-4">
-            <Button type="submit" className="w-full" disabled={saving}>
-              {saving
-                ? isEditing
-                  ? 'Saving…'
-                  : 'Adding…'
-                : isEditing
-                  ? 'Save changes'
-                  : 'Add flight'}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter className="mt-4">
+              <Button type="submit" className="w-full">
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )

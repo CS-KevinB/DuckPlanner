@@ -12,6 +12,9 @@ vi.mock("@prisma/client", () => {
   const __mockPrisma = {
     activity: {
       create: vi.fn(),
+      // activity: {
+      //   delete: vi.fn(),
+      //   },
     },
   };
 
@@ -25,11 +28,13 @@ vi.mock("@prisma/client", () => {
 
 import { PrismaClient as _PrismaClient, __mockPrisma } from "@prisma/client"; // typesafe access to mock
 import { createActivity } from "../src/controllers/activity"; // import after mock
+//import { deleteActivity } from "../src/controllers/activity"; // import after mock
 
 function mockResponse(): Response {
   const res = {} as Response;
   res.status = vi.fn().mockReturnValue(res);
   res.json = vi.fn().mockReturnValue(res);
+  // res.send = vi.fn().mockReturnValue(res);
   return res;
 }
 
@@ -88,3 +93,53 @@ test("sum function adds two numbers correctly", () => {
   const result = sum(2, 3);
   expect(result).toBe(5);
 });
+
+// describe("deleteActivity (mocking @prisma/client)", () => {
+//   beforeEach(() => {
+//     vi.clearAllMocks();
+//   });
+
+//   it("deletes activity and returns 204", async () => {
+//     const req = { params: { id: "a1" } } as unknown as Request;
+//     const res = mockResponse();
+
+//     vi.mocked((__mockPrisma as any).activity.delete).mockResolvedValue({});
+
+//     await deleteActivity(req, res);
+
+//     expect((__mockPrisma as any).activity.delete).toHaveBeenCalledWith({
+//       where: { id: "a1" },
+//     });
+//     expect(res.status).toHaveBeenCalledWith(204);
+//     expect(res.send).toHaveBeenCalled();
+//   });
+
+//   it("returns 400 if id is missing", async () => {
+//     const req = { params: {} } as unknown as Request;
+//     const res = mockResponse();
+
+//     await deleteActivity(req, res);
+
+//     expect((__mockPrisma as any).activity.delete).not.toHaveBeenCalled();
+//     expect(res.status).toHaveBeenCalledWith(400);
+//     expect(res.json).toHaveBeenCalledWith({
+//       error: "Activity ID is required",
+//     });
+//   });
+
+//   it("returns 500 on prisma error", async () => {
+//     const req = { params: { id: "a1" } } as unknown as Request;
+//     const res = mockResponse();
+
+//     vi.mocked((__mockPrisma as any).activity.delete).mockRejectedValue(
+//       new Error("DB error"),
+//     );
+
+//     await deleteActivity(req, res);
+
+//     expect(res.status).toHaveBeenCalledWith(500);
+//     expect(res.json).toHaveBeenCalledWith({
+//       error: "Failed to delete activity",
+//     });
+//   });
+// });

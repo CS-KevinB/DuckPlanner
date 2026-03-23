@@ -27,6 +27,15 @@ import { toast } from 'sonner'
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
+  lastName: z.string().optional(),
+  phoneNumber: z
+    .string()
+    .regex(
+      /^(\+?\d{1,3}-)?\d{3}-\d{3}-\d{4}$/,
+      'Phone number must be in format 777-777-7777 or +1-777-777-7777',
+    )
+    .or(z.literal(''))
+    .optional(),
 })
 
 export function Login() {
@@ -36,6 +45,8 @@ export function Login() {
     defaultValues: {
       email: '',
       password: '',
+      lastName: '',
+      phoneNumber: '',
     },
   })
   async function onSubmit(data: z.infer<typeof schema>) {
@@ -85,29 +96,54 @@ export function Login() {
         | string
         | undefined
 
-      // If lastName present and non-empty → POST it
+      // // If lastName present and non-empty → POST it
+      // if (typeof lastName === 'string' && lastName.trim() !== '') {
+      //   try {
+      //     await fetch(`/api/users/${encodeURIComponent(userId)}/lastname`, {
+      //       method: 'POST',
+      //       headers: { 'Content-Type': 'application/json' },
+      //       body: JSON.stringify({ lastName: lastName.trim() }),
+      //     })
+      //   } catch (err) {
+      //     console.error('Failed to POST lastName:', err)
+      //   }
+      // }
+
+      // // If phoneNumber present and non-empty → POST it
+      // if (typeof phoneNumber === 'string' && phoneNumber.trim() !== '') {
+      //   try {
+      //     await fetch(`/api/users/${encodeURIComponent(userId)}/phonenumber`, {
+      //       method: 'POST',
+      //       headers: { 'Content-Type': 'application/json' },
+      //       body: JSON.stringify({ phoneNumber: phoneNumber.trim() }),
+      //     })
+      //   } catch (err) {
+      //     console.error('Failed to POST phoneNumber:', err)
+      //   }
+      // }
+      // Build payload with whichever optional fields exist
+      const payload: Record<string, string> = {}
+
       if (typeof lastName === 'string' && lastName.trim() !== '') {
-        try {
-          await fetch(`/api/users/${encodeURIComponent(userId)}/lastname`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lastName: lastName.trim() }),
-          })
-        } catch (err) {
-          console.error('Failed to POST lastName:', err)
-        }
+        payload.lastName = lastName.trim()
       }
 
-      // If phoneNumber present and non-empty → POST it
       if (typeof phoneNumber === 'string' && phoneNumber.trim() !== '') {
+        payload.phoneNumber = phoneNumber.trim()
+      }
+
+      // Only call backend if at least one field exists
+      if (Object.keys(payload).length > 0) {
         try {
-          await fetch(`/api/users/${encodeURIComponent(userId)}/phonenumber`, {
-            method: 'POST',
+          const API = import.meta.env.VITE_API_URL ?? ''
+          await fetch(`${API}/api/users/${encodeURIComponent(userId)}`, {
+            method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phoneNumber: phoneNumber.trim() }),
+            credentials: 'include',
+            body: JSON.stringify(payload),
           })
         } catch (err) {
-          console.error('Failed to POST phoneNumber:', err)
+          console.error('Failed to update profile fields:', err)
         }
       }
     } catch (err) {

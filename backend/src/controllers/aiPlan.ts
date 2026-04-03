@@ -11,11 +11,19 @@ import {
 
 const MODEL = "gemini-flash-lite-latest";
 
+function convertToDate(value: string): Date {
+  const trimmed = value.trim();
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+  return dateOnly.test(trimmed)
+    ? new Date(`${trimmed}T00:00:00.000Z`)
+    : new Date(trimmed);
+}
+
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 export async function generatePlanFromText(req: Request, res: Response) {
-  const { userText, userId } = req.body;
+  const { userText, userId, startDate, endDate } = req.body;
 
   // verify a prompt and user ID are sent
   if (!userText || !userId) {
@@ -31,6 +39,13 @@ Based on the following user input, extract a complete trip plan including
 trip details and all activities, flights, hotels, and rental cars.
 
 User Input: ${userText}
+
+${
+  startDate && endDate
+    ? `User selected exact trip date range: ${startDate} to ${endDate}.
+Use this exact range for trip.startDate and trip.endDate. Do not move, expand, or shrink these dates.`
+    : ""
+}
 
 Extract and return a JSON object with the following structure:
 {
@@ -99,15 +114,26 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         .status(400)
         .json({ error: "Trip name is missing in Gemini response" });
       return;
-    } else if (!parsedPlan.trip.startDate) {
+    } else if (!parsedPlan.trip.startDate && !startDate) {
       res
         .status(400)
         .json({ error: "Trip start date is missing in Gemini response" });
       return;
-    } else if (!parsedPlan.trip.endDate) {
+    } else if (!parsedPlan.trip.endDate && !endDate) {
       res
         .status(400)
         .json({ error: "Trip end date is missing in Gemini response" });
+      return;
+    }
+
+    const effectiveStartDate = startDate || parsedPlan.trip.startDate;
+    const effectiveEndDate = endDate || parsedPlan.trip.endDate;
+
+    const parsedStartDate = convertToDate(String(effectiveStartDate));
+    const parsedEndDate = convertToDate(String(effectiveEndDate));
+
+    if (isNaN(parsedStartDate.getTime()) || isNaN(parsedEndDate.getTime())) {
+      res.status(400).json({ error: "Invalid trip date format" });
       return;
     }
 
@@ -116,8 +142,8 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
-        startDate: new Date(parsedPlan.trip.startDate),
-        endDate: new Date(parsedPlan.trip.endDate),
+        startDate: parsedStartDate,
+        endDate: parsedEndDate,
         notes: parsedPlan.trip.notes || null,
       },
     });

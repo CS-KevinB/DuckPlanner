@@ -1,8 +1,13 @@
-export async function createAIPlan(userId: string, userText: string) {
+export async function createAIPlan(
+  userId: string,
+  userText: string,
+  startDate?: string,
+  endDate?: string,
+) {
   const res = await fetch('/api/aiPlan/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, userText }),
+    body: JSON.stringify({ userId, userText, startDate, endDate }),
   })
 
   if (!res.ok) {

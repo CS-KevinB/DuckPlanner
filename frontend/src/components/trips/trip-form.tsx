@@ -234,19 +234,20 @@ export default function TripForm({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="w-full">
+      <DialogTrigger asChild>
         {initial ? (
           initial.image ? (
-            <div className="group relative">
+            <button type="button" className="group relative w-full">
               <img
                 src={initial.image}
                 alt={initial.name}
                 className="max-h-40 w-full object-cover group-hover:blur-2xl transition-all duration-300 cursor-pointer"
               />
               <SquarePen className="hidden h-5 w-5 text-white cursor-pointer group-hover:block absolute top-1/2 left-1/2" />
-            </div>
+            </button>
           ) : (
             <Button
+              type="button"
               variant="outline"
               className="w-full h-40 cursor-pointer flex items-center justify-center rounded-t-md border-dashed border-gray-200 text-gray-500"
             >
@@ -257,13 +258,14 @@ export default function TripForm({
             </Button>
           )
         ) : (
-          <div className="flex w-full sm:justify-end">
-            <Button className="whitespace-nowrap shrink-0 inline-flex items-center gap-2">
-              <span className="flex items-center gap-1">
-                <Plus className="size-4" /> Create New Trip
-              </span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            className="ml-auto whitespace-nowrap shrink-0 inline-flex items-center gap-2"
+          >
+            <span className="flex items-center gap-1">
+              <Plus className="size-4" /> Create New Trip
+            </span>
+          </Button>
         )}
       </DialogTrigger>
       <DialogContent className="p-0 flex items-center justify-center w-full">

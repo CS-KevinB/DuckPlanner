@@ -12,6 +12,57 @@ import {
 
 const MODEL = "gemini-flash-lite-latest";
 
+const UNSPLASH_SEARCH_URL = "https://api.unsplash.com/search/photos";
+
+async function getUnsplashTripImage(query: string): Promise<string | null> {
+  const accessKey = process.env.UNSPLASH_ACCESS_KEY?.trim();
+  const normalizedQuery = query.trim();
+
+  if (!accessKey || !normalizedQuery) {
+    return null;
+  }
+
+  const params = new URLSearchParams({
+    query: `${normalizedQuery} travel`,
+    orientation: "landscape",
+    per_page: "1",
+    content_filter: "high",
+  });
+
+  try {
+    const response = await fetch(
+      `${UNSPLASH_SEARCH_URL}?${params.toString()}`,
+      {
+        headers: {
+          Authorization: `Client-ID ${accessKey}`,
+          "Accept-Version": "v1",
+        },
+      },
+    );
+
+    if (!response.ok) {
+      console.warn("Unsplash image fetch failed:", response.status);
+      return null;
+    }
+
+    const data = (await response.json()) as {
+      results?: Array<{
+        urls?: {
+          regular?: string;
+          small?: string;
+        };
+      }>;
+    };
+
+    const image =
+      data.results?.[0]?.urls?.regular || data.results?.[0]?.urls?.small;
+    return typeof image === "string" ? image : null;
+  } catch (error) {
+    console.warn("Unsplash image fetch error:", error);
+    return null;
+  }
+}
+
 function convertToDate(value: string): Date {
   const trimmed = value.trim();
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,7 +112,11 @@ function dateKeyFromUnknown(value: unknown): string | null {
 
 function isMealName(name: string): boolean {
   const lower = name.toLowerCase();
-  return lower.includes("breakfast") || lower.includes("lunch") || lower.includes("dinner");
+  return (
+    lower.includes("breakfast") ||
+    lower.includes("lunch") ||
+    lower.includes("dinner")
+  );
 }
 
 function hasExplicitDowntimeRequest(userText: string): boolean {
@@ -125,8 +180,7 @@ export async function generatePlanFromText(req: Request, res: Response) {
 
     const preferences = {
       transportation:
-        userPreferences.find((p) => p.type === "transportation")?.value ||
-        "",
+        userPreferences.find((p) => p.type === "transportation")?.value || "",
       budget: userPreferences.find((p) => p.type === "budget")?.value || "",
       foods: userPreferences
         .filter((p) => p.type === "food")
@@ -165,10 +219,12 @@ trip details and all activities, flights, hotels, and rental cars.
 
 User Input: ${userText}
 
-${startDate && endDate
-  ? `The user selected the exact trip date range: ${startDate} to ${endDate}.
+${
+  startDate && endDate
+    ? `The user selected the exact trip date range: ${startDate} to ${endDate}.
 Use this exact range for trip.startDate and trip.endDate. Do not move, expand, or shrink these dates.`
-  : ""}
+    : ""
+}
 
 ${preferencesSummary ? `User profile preferences:\n${preferencesSummary}` : ""}
 
@@ -300,7 +356,9 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     parsedPlan.flights = Array.isArray(parsedPlan.flights)
       ? parsedPlan.flights
       : [];
-    parsedPlan.hotels = Array.isArray(parsedPlan.hotels) ? parsedPlan.hotels : [];
+    parsedPlan.hotels = Array.isArray(parsedPlan.hotels)
+      ? parsedPlan.hotels
+      : [];
     parsedPlan.rentalCars = Array.isArray(parsedPlan.rentalCars)
       ? parsedPlan.rentalCars
       : [];
@@ -320,13 +378,19 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         });
 
         const hasBreakfast = dayActivities.some((a: any) =>
-          String(a?.name || "").toLowerCase().includes("breakfast"),
+          String(a?.name || "")
+            .toLowerCase()
+            .includes("breakfast"),
         );
         const hasLunch = dayActivities.some((a: any) =>
-          String(a?.name || "").toLowerCase().includes("lunch"),
+          String(a?.name || "")
+            .toLowerCase()
+            .includes("lunch"),
         );
         const hasDinner = dayActivities.some((a: any) =>
-          String(a?.name || "").toLowerCase().includes("dinner"),
+          String(a?.name || "")
+            .toLowerCase()
+            .includes("dinner"),
         );
         const hasNonMealActivity = dayActivities.some(
           (a: any) => !isMealName(String(a?.name || "")),
@@ -376,6 +440,13 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // write the trip plan to the database
     // 1. create the trip
+    const tripImageQuery =
+      typeof parsedPlan.trip.destination === "string" &&
+      parsedPlan.trip.destination.trim()
+        ? parsedPlan.trip.destination.trim()
+        : String(parsedPlan.trip.name || "").trim();
+    const tripImage = await getUnsplashTripImage(tripImageQuery);
+
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
@@ -385,6 +456,7 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           typeof parsedPlan.trip.destination === "string"
             ? parsedPlan.trip.destination
             : null,
+        image: tripImage,
         notes: parsedPlan.trip.notes || null,
       },
     });

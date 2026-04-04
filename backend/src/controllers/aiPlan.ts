@@ -1,21 +1,174 @@
 import { Request, Response } from "express";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { osmGeocode } from "./geocode.js";
 import {
   PrismaClient,
-  Trip,
   Activity,
   Flight,
   Hotel,
   RentalCar,
+  Rideshare,
 } from "@prisma/client";
 
 const MODEL = "gemini-flash-lite-latest";
+
+function convertToDate(value: string): Date {
+  const trimmed = value.trim();
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+  return dateOnly.test(trimmed)
+    ? new Date(`${trimmed}T00:00:00.000Z`)
+    : new Date(trimmed);
+}
+
+function toUTCDateKey(value: Date): string {
+  const y = value.getUTCFullYear();
+  const m = String(value.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(value.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function listTripDays(startDate: Date, endDate: Date): Date[] {
+  const days: Date[] = [];
+  const current = new Date(
+    Date.UTC(
+      startDate.getUTCFullYear(),
+      startDate.getUTCMonth(),
+      startDate.getUTCDate(),
+    ),
+  );
+  const end = new Date(
+    Date.UTC(
+      endDate.getUTCFullYear(),
+      endDate.getUTCMonth(),
+      endDate.getUTCDate(),
+    ),
+  );
+
+  while (current.getTime() <= end.getTime()) {
+    days.push(new Date(current));
+    current.setUTCDate(current.getUTCDate() + 1);
+  }
+
+  return days;
+}
+
+function dateKeyFromUnknown(value: unknown): string | null {
+  if (!value || typeof value !== "string") return null;
+  const parsed = new Date(value);
+  if (isNaN(parsed.getTime())) return null;
+  return toUTCDateKey(parsed);
+}
+
+function parseOptionalNumber(value: unknown): number | null {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseOptionalDate(value: unknown): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = new Date(String(value));
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function haversineKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return 6371 * c;
+}
+
+function isUnreasonableJump(prev: Activity, next: Activity): boolean {
+  if (
+    prev.lat == null ||
+    prev.lng == null ||
+    next.lat == null ||
+    next.lng == null ||
+    !prev.startTime ||
+    !next.startTime
+  ) {
+    return false;
+  }
+
+  const hours =
+    (next.startTime.getTime() - prev.startTime.getTime()) / (1000 * 60 * 60);
+  if (hours <= 0) {
+    return false;
+  }
+
+  const distanceKm = haversineKm(prev.lat, prev.lng, next.lat, next.lng);
+  const speedKmh = distanceKm / hours;
+
+  // Guard impossible/very implausible jumps between consecutive activities.
+  return (distanceKm > 2000 && hours < 6) || speedKmh > 1000;
+}
+
+function isMealName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.includes("breakfast") ||
+    lower.includes("lunch") ||
+    lower.includes("dinner")
+  );
+}
+
+function hasExplicitDowntimeRequest(userText: string): boolean {
+  const lower = userText.toLowerCase();
+  return (
+    lower.includes("skip day") ||
+    lower.includes("free day") ||
+    lower.includes("rest day") ||
+    lower.includes("downtime") ||
+    lower.includes("unplanned") ||
+    lower.includes("relax")
+  );
+}
+
+function isoAtUtcHour(day: Date, hour: number, minute = 0): string {
+  return new Date(
+    Date.UTC(
+      day.getUTCFullYear(),
+      day.getUTCMonth(),
+      day.getUTCDate(),
+      hour,
+      minute,
+      0,
+      0,
+    ),
+  ).toISOString();
+}
+
+async function resolveFirstGeocodedPlace(
+  candidates: string[],
+): Promise<{ label: string; lat: number; lng: number } | null> {
+  for (const raw of candidates) {
+    const candidate = String(raw || "").trim();
+    if (!candidate) continue;
+    const coords = await osmGeocode(candidate);
+    if (coords) {
+      return { label: candidate, lat: coords.lat, lng: coords.lng };
+    }
+  }
+
+  return null;
+}
 
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 export async function generatePlanFromText(req: Request, res: Response) {
-  const { userText, userId } = req.body;
+  const { userText, userId, startDate, endDate } = req.body;
 
   // verify a prompt and user ID are sent
   if (!userText || !userId) {
@@ -24,6 +177,44 @@ export async function generatePlanFromText(req: Request, res: Response) {
   }
 
   try {
+    const uid = String(userId);
+    const userPreferences = await prisma.userPreferences.findMany({
+      where: { userId: uid },
+    });
+
+    const preferences = {
+      transportation:
+        userPreferences.find((p) => p.type === "transportation")?.value || "",
+      budget: userPreferences.find((p) => p.type === "budget")?.value || "",
+      foods: userPreferences
+        .filter((p) => p.type === "food")
+        .map((p) => p.value),
+      activities: userPreferences
+        .filter((p) => p.type === "activity")
+        .map((p) => p.value),
+      rooms: userPreferences
+        .filter((p) => p.type === "room")
+        .map((p) => p.value),
+    };
+
+    const preferencesSummary = [
+      preferences.transportation
+        ? `Preferred transportation: ${preferences.transportation}`
+        : null,
+      preferences.budget ? `Budget style: ${preferences.budget}` : null,
+      preferences.foods.length
+        ? `Food preferences: ${preferences.foods.join(", ")}`
+        : null,
+      preferences.activities.length
+        ? `Activity preferences: ${preferences.activities.join(", ")}`
+        : null,
+      preferences.rooms.length
+        ? `Room preferences: ${preferences.rooms.join(", ")}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
     // send a prompt to Gemini to return a JSON with planned trip
     const prompt = `You are a travel planning assistant. 
     
@@ -32,10 +223,29 @@ trip details and all activities, flights, hotels, and rental cars.
 
 User Input: ${userText}
 
+${
+  startDate && endDate
+    ? `The user selected the exact trip date range: ${startDate} to ${endDate}.
+Use this exact range for trip.startDate and trip.endDate. Do not move, expand, or shrink these dates.`
+    : ""
+}
+
+${preferencesSummary ? `User profile preferences:\n${preferencesSummary}` : ""}
+
+Requirements:
+- Build a complete day-by-day itinerary for EVERY date in the trip range unless the user explicitly asks for rest/free days.
+- Include transportation planning (flights, rideshares, or rental cars) where appropriate.
+- Include meals every day (breakfast, lunch, dinner) as activities.
+- Include hotel room preference alignment (roomType should reflect preferences if present).
+- Use only real-world places that currently exist. Do not invent restaurant, attraction, or hotel names.
+- For each activity and meal, include a specific place name/address in the location field.
+- For each activity, include approximate latitude/longitude coordinates for the location when possible.
+
 Extract and return a JSON object with the following structure:
 {
   "trip": {
     "name": "Trip name (e.g., 'Beach Vacation in Hawaii')",
+    "destination": "City / area for this trip",
     "startDate": "2026-01-01T00:00:00Z",
     "endDate": "2026-01-05T00:00:00Z",
     "notes": "Any general trip notes"
@@ -43,6 +253,9 @@ Extract and return a JSON object with the following structure:
   "activities": [
     {
       "name": "Activity name (e.g. 'Hiking in the mountains')",
+      "location": "Specific place name and/or full address",
+      "lat": 40.7128,
+      "lng": -74.0060,
       "startTime": "2026-01-01T10:00:00Z",
       "endTime": "2026-01-01T14:00:00Z",
       "notes": "Any additional notes"
@@ -61,7 +274,8 @@ Extract and return a JSON object with the following structure:
       "address": "123 Main St, New York, NY 10001",
       "checkIn": "2026-01-01T16:00:00Z",
       "checkOut": "2026-01-05T11:00:00Z",
-      "roomNumber": "501"
+      "roomNumber": "501",
+      "roomType": "Suite"
     }
   ],
   "rentalCars": [
@@ -70,6 +284,15 @@ Extract and return a JSON object with the following structure:
       "pickupTime": "2026-01-01T10:00:00Z",
       "dropoffTime": "2026-01-05T14:00:00Z",
       "notes": "Compact car preferred"
+    }
+  ],
+  "rideshares": [
+    {
+      "providerName": "Uber",
+      "pickupTime": "2026-01-01T08:00:00Z",
+      "pickupLocation": "JFK Airport",
+      "dropoffLocation": "Hotel",
+      "notes": "Airport transfer"
     }
   ]
 }
@@ -99,16 +322,141 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         .status(400)
         .json({ error: "Trip name is missing in Gemini response" });
       return;
-    } else if (!parsedPlan.trip.startDate) {
+    } else if (!parsedPlan.trip.startDate && !startDate) {
       res
         .status(400)
         .json({ error: "Trip start date is missing in Gemini response" });
       return;
-    } else if (!parsedPlan.trip.endDate) {
+    } else if (!parsedPlan.trip.endDate && !endDate) {
       res
         .status(400)
         .json({ error: "Trip end date is missing in Gemini response" });
       return;
+    }
+
+    const effectiveStartDate = startDate || parsedPlan.trip.startDate;
+    const effectiveEndDate = endDate || parsedPlan.trip.endDate;
+
+    const parsedStartDate = convertToDate(String(effectiveStartDate));
+    const parsedEndDate = convertToDate(String(effectiveEndDate));
+
+    if (isNaN(parsedStartDate.getTime()) || isNaN(parsedEndDate.getTime())) {
+      res.status(400).json({ error: "Invalid trip date format" });
+      return;
+    }
+
+    if (parsedEndDate.getTime() < parsedStartDate.getTime()) {
+      res.status(400).json({ error: "Trip end date must be after start date" });
+      return;
+    }
+
+    const anchorLocation =
+      parsedPlan.hotels?.find((h: any) => typeof h?.address === "string")
+        ?.address ||
+      (typeof parsedPlan.trip?.destination === "string"
+        ? parsedPlan.trip.destination
+        : "");
+    const tripResolvedPlace = await resolveFirstGeocodedPlace([
+      parsedPlan.trip?.destination,
+      anchorLocation,
+      parsedPlan.trip?.name,
+    ]);
+    const destination =
+      typeof parsedPlan.trip?.destination === "string"
+        ? parsedPlan.trip.destination.trim()
+        : "";
+    const fallbackCoords = await resolveFirstGeocodedPlace([
+      destination,
+      anchorLocation,
+      parsedPlan.trip.name,
+    ]);
+
+    parsedPlan.activities = Array.isArray(parsedPlan.activities)
+      ? parsedPlan.activities
+      : [];
+    parsedPlan.flights = Array.isArray(parsedPlan.flights)
+      ? parsedPlan.flights
+      : [];
+    parsedPlan.hotels = Array.isArray(parsedPlan.hotels)
+      ? parsedPlan.hotels
+      : [];
+    parsedPlan.rentalCars = Array.isArray(parsedPlan.rentalCars)
+      ? parsedPlan.rentalCars
+      : [];
+    parsedPlan.rideshares = Array.isArray(parsedPlan.rideshares)
+      ? parsedPlan.rideshares
+      : [];
+
+    if (!hasExplicitDowntimeRequest(String(userText))) {
+      const tripDays = listTripDays(parsedStartDate, parsedEndDate);
+
+      for (const day of tripDays) {
+        const dayKey = toUTCDateKey(day);
+        const dayActivities = parsedPlan.activities.filter((activity: any) => {
+          const startKey = dateKeyFromUnknown(activity?.startTime);
+          const endKey = dateKeyFromUnknown(activity?.endTime);
+          return startKey === dayKey || endKey === dayKey;
+        });
+
+        const hasBreakfast = dayActivities.some((a: any) =>
+          String(a?.name || "")
+            .toLowerCase()
+            .includes("breakfast"),
+        );
+        const hasLunch = dayActivities.some((a: any) =>
+          String(a?.name || "")
+            .toLowerCase()
+            .includes("lunch"),
+        );
+        const hasDinner = dayActivities.some((a: any) =>
+          String(a?.name || "")
+            .toLowerCase()
+            .includes("dinner"),
+        );
+        const hasNonMealActivity = dayActivities.some(
+          (a: any) => !isMealName(String(a?.name || "")),
+        );
+
+        if (!hasBreakfast) {
+          parsedPlan.activities.push({
+            name: "Breakfast",
+            location: anchorLocation || null,
+            startTime: isoAtUtcHour(day, 8, 0),
+            endTime: isoAtUtcHour(day, 9, 0),
+            notes: "Auto-added meal to complete daily itinerary",
+          });
+        }
+
+        if (!hasLunch) {
+          parsedPlan.activities.push({
+            name: "Lunch",
+            location: anchorLocation || null,
+            startTime: isoAtUtcHour(day, 12, 30),
+            endTime: isoAtUtcHour(day, 13, 30),
+            notes: "Auto-added meal to complete daily itinerary",
+          });
+        }
+
+        if (!hasDinner) {
+          parsedPlan.activities.push({
+            name: "Dinner",
+            location: anchorLocation || null,
+            startTime: isoAtUtcHour(day, 19, 0),
+            endTime: isoAtUtcHour(day, 20, 30),
+            notes: "Auto-added meal to complete daily itinerary",
+          });
+        }
+
+        if (!hasNonMealActivity) {
+          parsedPlan.activities.push({
+            name: "Local exploration",
+            location: anchorLocation || null,
+            startTime: isoAtUtcHour(day, 10, 0),
+            endTime: isoAtUtcHour(day, 12, 0),
+            notes: "Auto-added to ensure each trip day has planned activities",
+          });
+        }
+      }
     }
 
     // write the trip plan to the database
@@ -116,14 +464,17 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
-        startDate: new Date(parsedPlan.trip.startDate),
-        endDate: new Date(parsedPlan.trip.endDate),
+        startDate: parsedStartDate,
+        endDate: parsedEndDate,
+        destination:
+          typeof parsedPlan.trip.destination === "string"
+            ? parsedPlan.trip.destination
+            : null,
         notes: parsedPlan.trip.notes || null,
       },
     });
 
     // 2. add user as trip attendee
-    const uid = String(userId);
     if (!uid) {
       res.status(400).json({ error: "Invalid userId" });
       return;
@@ -143,30 +494,77 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
       flights: [] as Flight[],
       hotels: [] as Hotel[],
       rentalCars: [] as RentalCar[],
+      rideshares: [] as Rideshare[],
     };
+    let lastKnownCoords: { lat: number; lng: number } | null = fallbackCoords
+      ? { lat: fallbackCoords.lat, lng: fallbackCoords.lng }
+      : null;
 
     // 4. import activities from parsed plan
     for (const activity of parsedPlan.activities || []) {
+      const activityName = String(activity?.name || "").trim();
+      if (!activityName) {
+        continue;
+      }
+
+      const aiLat = parseOptionalNumber(activity?.lat);
+      const aiLng = parseOptionalNumber(activity?.lng);
+      const hasAICoords = aiLat !== null && aiLng !== null;
+
+      const resolvedPlace = await resolveFirstGeocodedPlace([
+        activity.location,
+        `${activityName} ${parsedPlan.trip.destination || ""}`,
+        anchorLocation,
+      ]);
+
+      const locationLabel =
+        resolvedPlace?.label ||
+        String(activity?.location || "").trim() ||
+        anchorLocation ||
+        destination ||
+        null;
+
       const saved = await prisma.activity.create({
         data: {
           tripId: trip.id,
-          name: activity.name,
-          startTime: activity.startTime ? new Date(activity.startTime) : null,
-          endTime: activity.endTime ? new Date(activity.endTime) : null,
+          name: activityName,
+          startTime: parseOptionalDate(activity.startTime),
+          endTime: parseOptionalDate(activity.endTime),
           notes: activity.notes || null,
+          location: locationLabel,
+          lat:
+            (hasAICoords ? aiLat : null) ??
+            resolvedPlace?.lat ??
+            lastKnownCoords?.lat ??
+            fallbackCoords?.lat ??
+            null,
+          lng:
+            (hasAICoords ? aiLng : null) ??
+            resolvedPlace?.lng ??
+            lastKnownCoords?.lng ??
+            fallbackCoords?.lng ??
+            null,
         },
       });
+      if (saved.lat != null && saved.lng != null) {
+        lastKnownCoords = { lat: saved.lat, lng: saved.lng };
+      }
       savedPlan.activities.push(saved);
     }
 
     // 5. import flights from parsed plan
     for (const flight of parsedPlan.flights || []) {
+      const departureTime = parseOptionalDate(flight?.departureTime);
+      if (!departureTime) {
+        continue;
+      }
+
       const saved = await prisma.flight.create({
         data: {
           tripId: trip.id,
           flightNumber: flight.flightNumber || null,
-          departureTime: new Date(flight.departureTime),
-          arrivalTime: flight.arrivalTime ? new Date(flight.arrivalTime) : null,
+          departureTime,
+          arrivalTime: parseOptionalDate(flight.arrivalTime),
           seatNumber: flight.seatNumber || null,
         },
       });
@@ -175,13 +573,24 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // 6. import hotels from parsed plan
     for (const hotel of parsedPlan.hotels || []) {
+      const checkIn = parseOptionalDate(hotel?.checkIn);
+      const checkOut = parseOptionalDate(hotel?.checkOut);
+      if (!checkIn || !checkOut) {
+        continue;
+      }
+
+      const resolvedHotel = await resolveFirstGeocodedPlace([
+        hotel.address,
+        `${hotel.address} ${parsedPlan.trip.destination || ""}`,
+      ]);
+
       const saved = await prisma.hotel.create({
         data: {
           tripId: trip.id,
-          address: hotel.address,
-          checkIn: new Date(hotel.checkIn),
-          checkOut: new Date(hotel.checkOut),
-          roomNumber: hotel.roomNumber || null,
+          address: resolvedHotel?.label || String(hotel?.address || "").trim(),
+          checkIn,
+          checkOut,
+          roomNumber: hotel.roomNumber || hotel.roomType || null,
         },
       });
       savedPlan.hotels.push(saved);
@@ -189,16 +598,121 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // 7. import rental cars from parsed plan
     for (const car of parsedPlan.rentalCars || []) {
+      const rentalName = String(car?.name || "").trim();
+      if (!rentalName) {
+        continue;
+      }
+
       const saved = await prisma.rentalCar.create({
         data: {
           tripId: trip.id,
-          name: car.name,
-          pickupTime: car.pickupTime ? new Date(car.pickupTime) : null,
-          dropoffTime: car.dropoffTime ? new Date(car.dropoffTime) : null,
+          name: rentalName,
+          pickupTime: parseOptionalDate(car.pickupTime),
+          dropoffTime: parseOptionalDate(car.dropoffTime),
           notes: car.notes || null,
         },
       });
       savedPlan.rentalCars.push(saved);
+    }
+
+    // 8. import rideshares from parsed plan
+    for (const rideshare of parsedPlan.rideshares || []) {
+      const providerName = String(rideshare?.providerName || "").trim();
+      if (!providerName) {
+        continue;
+      }
+
+      const saved = await prisma.rideshare.create({
+        data: {
+          tripId: trip.id,
+          providerName,
+          pickupTime: parseOptionalDate(rideshare.pickupTime),
+          pickupLocation: rideshare.pickupLocation || null,
+          dropoffLocation: rideshare.dropoffLocation || null,
+          notes: rideshare.notes || null,
+        },
+      });
+      savedPlan.rideshares.push(saved);
+    }
+
+    if (!hasExplicitDowntimeRequest(String(userText))) {
+      const tripDays = listTripDays(parsedStartDate, parsedEndDate);
+
+      for (const day of tripDays) {
+        const dayKey = toUTCDateKey(day);
+        const hasSavedActivity = savedPlan.activities.some((activity) => {
+          const startKey = activity.startTime
+            ? toUTCDateKey(activity.startTime)
+            : null;
+          const endKey = activity.endTime
+            ? toUTCDateKey(activity.endTime)
+            : null;
+          return startKey === dayKey || endKey === dayKey;
+        });
+
+        if (hasSavedActivity) {
+          continue;
+        }
+
+        const fallbackActivity = await prisma.activity.create({
+          data: {
+            tripId: trip.id,
+            name: "Local exploration",
+            startTime: new Date(isoAtUtcHour(day, 10, 0)),
+            endTime: new Date(isoAtUtcHour(day, 12, 0)),
+            notes: "Auto-added to ensure each trip day has planned activities",
+            location: anchorLocation || destination || null,
+            lat: fallbackCoords?.lat ?? null,
+            lng: fallbackCoords?.lng ?? null,
+          },
+        });
+
+        savedPlan.activities.push(fallbackActivity);
+      }
+    }
+
+    const fallbackLat = fallbackCoords?.lat ?? tripResolvedPlace?.lat ?? null;
+    const fallbackLng = fallbackCoords?.lng ?? tripResolvedPlace?.lng ?? null;
+
+    if (fallbackLat != null && fallbackLng != null) {
+      const chronologicalActivities = [...savedPlan.activities].sort((a, b) => {
+        const aTime = a.startTime
+          ? a.startTime.getTime()
+          : Number.MAX_SAFE_INTEGER;
+        const bTime = b.startTime
+          ? b.startTime.getTime()
+          : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      });
+
+      for (let i = 1; i < chronologicalActivities.length; i++) {
+        const prev = chronologicalActivities[i - 1];
+        const current = chronologicalActivities[i];
+
+        if (!isUnreasonableJump(prev, current)) {
+          continue;
+        }
+
+        const corrected = await prisma.activity.update({
+          where: { id: current.id },
+          data: {
+            lat: fallbackLat,
+            lng: fallbackLng,
+            location: current.location || anchorLocation || destination || null,
+            notes: current.notes
+              ? `${current.notes} | Auto-corrected improbable geostamp`
+              : "Auto-corrected improbable geostamp",
+          },
+        });
+
+        const index = savedPlan.activities.findIndex(
+          (a) => a.id === current.id,
+        );
+        if (index >= 0) {
+          savedPlan.activities[index] = corrected;
+        }
+        chronologicalActivities[i] = corrected;
+      }
     }
 
     res.json(savedPlan);

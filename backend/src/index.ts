@@ -33,7 +33,13 @@ export default class Server {
           directives: {
             defaultSrc: ["'self'"],
             scriptSrc: ["'self'", "https://cdn.example.com"],
-            imgSrc: ["'self'", "data:", "https://images.example.com"],
+            imgSrc: [
+              "'self'",
+              "data:",
+              "https://images.example.com",
+              "https://images.unsplash.com",
+              "https://source.unsplash.com",
+            ],
           },
         },
       }),
@@ -44,12 +50,5 @@ export default class Server {
     app.use(express.json());
     app.use("/api", activitiesRouter);
     app.use(express.urlencoded({ extended: true }));
-    app.use((req, res, next) => {
-      res.setHeader(
-        "Content-Security-Policy",
-        "default-src 'none'; connect-src 'self';",
-      );
-      next();
-    });
   }
 }

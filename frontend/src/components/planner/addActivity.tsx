@@ -12,6 +12,7 @@ import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -208,6 +209,9 @@ export function AddActivityDialog({
           <DialogTitle>
             {isEditing ? 'Edit Activity' : 'Add Activity'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Add or edit an activity for this trip.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>

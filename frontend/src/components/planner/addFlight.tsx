@@ -12,6 +12,7 @@ import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -222,6 +223,9 @@ export function AddFlightDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit Flight' : 'Add Flight'}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Add or edit a flight for this trip.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>

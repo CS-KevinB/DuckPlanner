@@ -32,7 +32,10 @@ yarn
 
 ### Backend
 
-- Copy .env.example and create a new file called .env, adding your postgresql database url connection string and Better-Auth secret, which can be generated here: https://www.better-auth.com/docs/installation
+- Copy .env.example and create a new file called .env, adding your PostgreSQL database URL, Better-Auth secret, Gemini API key, and Unsplash access key.
+  - Better-Auth secret: https://www.better-auth.com/docs/installation
+  - Gemini API key: https://aistudio.google.com/api-keys
+  - Unsplash access key: https://unsplash.com/developers
 
 - Run the following commands in the backend directory
 

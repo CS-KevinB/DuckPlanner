@@ -14,6 +14,7 @@ import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -182,6 +183,9 @@ export function AddRideshareDialog({
           <DialogTitle>
             {isEditing ? 'Edit Rideshare' : 'Add Rideshare'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Add or edit a rideshare for this trip.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>

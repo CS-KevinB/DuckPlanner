@@ -395,8 +395,6 @@ function PlannerPage() {
     )
   }
 
-  console.log('startDate raw:', selectedTrip.startDate)
-  console.log('endDate raw:', selectedTrip.endDate)
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
   const eventsByDay: Record<string, PlannerEvent[]> = {}
   daysBetween.forEach((day) => {

@@ -139,10 +139,11 @@ model Hotel {
   checkIn    DateTime
   checkOut   DateTime
   address    String
-  roomNumber String?
-
+  roomNumber String?   
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  lat        Float?   
+  lng        Float?   
 
   @@map("hotel")
 }

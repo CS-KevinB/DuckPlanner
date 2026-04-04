@@ -3,6 +3,7 @@
  */
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import { osmGeocode } from "./geocode.js";
 
 const prisma = new PrismaClient();
 
@@ -65,6 +66,7 @@ export async function createHotel(req: Request, res: Response) {
   }
 
   try {
+    const coords = await osmGeocode(address.trim());
     const hotel = await prisma.hotel.create({
       data: {
         tripId,
@@ -72,9 +74,10 @@ export async function createHotel(req: Request, res: Response) {
         checkOut: new Date(checkOutValue),
         address,
         roomNumber: roomNumber ?? null,
+        lat: coords?.lat ?? null,
+        lng: coords?.lng ?? null,
       } as any,
     });
-
     res.status(201).json(hotel);
   } catch (error) {
     console.error("createHotel error:", error);
@@ -110,7 +113,9 @@ export async function updateHotel(req: Request, res: Response) {
     const data: any = {};
 
     if (typeof tripId === "string") data.tripId = tripId;
-
+    const coords = await osmGeocode(address.trim());
+    data.lat = coords?.lat ?? null;
+    data.lng = coords?.lng ?? null;
     const checkInValue: string | undefined = checkIn ?? checkInDate;
     const checkOutValue: string | undefined = checkOut ?? checkOutDate;
 

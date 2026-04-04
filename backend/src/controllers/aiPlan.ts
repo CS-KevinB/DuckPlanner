@@ -476,7 +476,7 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         notes: parsedPlan.trip.notes || null,
         lat: tripCoords?.lat ?? null,
         lng: tripCoords?.lng ?? null,
-        destination: parsedPlan.trip.name,
+        //destination: parsedPlan.trip.name,
       },
     });
 
@@ -509,10 +509,13 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     // 4. import activities from parsed plan
     for (const activity of parsedPlan.activities || []) {
       const actCoords = await osmGeocode(activity.location || activity.name);
+      const cleanedLocation = activity.location
+        ? cleanLocation(activity.location)
+        : null;
       const saved = await prisma.activity.create({
         data: {
           tripId: trip.id,
-          name: activity,
+          name: activity.name,
           startTime: parseOptionalDate(activity.startTime),
           endTime: parseOptionalDate(activity.endTime),
           notes: activity.notes || null,
@@ -566,6 +569,8 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           checkIn,
           checkOut,
           roomNumber: hotel.roomNumber || hotel.roomType || null,
+          lat: resolvedHotel?.lat ?? fallbackCoords?.lat ?? null,
+          lng: resolvedHotel?.lng ?? fallbackCoords?.lng ?? null,
         },
       });
       savedPlan.hotels.push(saved);

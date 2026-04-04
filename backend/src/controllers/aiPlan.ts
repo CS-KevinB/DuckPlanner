@@ -167,6 +167,10 @@ async function resolveFirstGeocodedPlace(
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
+function cleanLocation(loc: string): string {
+  return loc.replace(/\s*\(.*?\)/g, "").trim();
+}
+
 export async function generatePlanFromText(req: Request, res: Response) {
   const { userText, userId, startDate, endDate } = req.body;
 
@@ -245,7 +249,7 @@ Extract and return a JSON object with the following structure:
 {
   "trip": {
     "name": "Trip name (e.g., 'Beach Vacation in Hawaii')",
-    "destination": "City / area for this trip",
+    "destination": "Main destination city and country only (e.g. 'New York, USA')",
     "startDate": "2026-01-01T00:00:00Z",
     "endDate": "2026-01-05T00:00:00Z",
     "notes": "Any general trip notes"
@@ -253,9 +257,7 @@ Extract and return a JSON object with the following structure:
   "activities": [
     {
       "name": "Activity name (e.g. 'Hiking in the mountains')",
-      "location": "Specific place name and/or full address",
-      "lat": 40.7128,
-      "lng": -74.0060,
+      "location": "Specific landmark or neighborhood with city, no parentheses (e.g. 'Taj Mahal, Agra' or 'Times Square, New York' or 'Eiffel Tower, Paris')",
       "startTime": "2026-01-01T10:00:00Z",
       "endTime": "2026-01-01T14:00:00Z",
       "notes": "Any additional notes"
@@ -461,6 +463,7 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // write the trip plan to the database
     // 1. create the trip
+    const tripCoords = await osmGeocode(cleanLocation(parsedPlan.trip.name));
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
@@ -471,6 +474,9 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
             ? parsedPlan.trip.destination
             : null,
         notes: parsedPlan.trip.notes || null,
+        lat: tripCoords?.lat ?? null,
+        lng: tripCoords?.lng ?? null,
+        destination: parsedPlan.trip.name,
       },
     });
 
@@ -502,48 +508,17 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // 4. import activities from parsed plan
     for (const activity of parsedPlan.activities || []) {
-      const activityName = String(activity?.name || "").trim();
-      if (!activityName) {
-        continue;
-      }
-
-      const aiLat = parseOptionalNumber(activity?.lat);
-      const aiLng = parseOptionalNumber(activity?.lng);
-      const hasAICoords = aiLat !== null && aiLng !== null;
-
-      const resolvedPlace = await resolveFirstGeocodedPlace([
-        activity.location,
-        `${activityName} ${parsedPlan.trip.destination || ""}`,
-        anchorLocation,
-      ]);
-
-      const locationLabel =
-        resolvedPlace?.label ||
-        String(activity?.location || "").trim() ||
-        anchorLocation ||
-        destination ||
-        null;
-
+      const actCoords = await osmGeocode(activity.location || activity.name);
       const saved = await prisma.activity.create({
         data: {
           tripId: trip.id,
-          name: activityName,
+          name: activity,
           startTime: parseOptionalDate(activity.startTime),
           endTime: parseOptionalDate(activity.endTime),
           notes: activity.notes || null,
-          location: locationLabel,
-          lat:
-            (hasAICoords ? aiLat : null) ??
-            resolvedPlace?.lat ??
-            lastKnownCoords?.lat ??
-            fallbackCoords?.lat ??
-            null,
-          lng:
-            (hasAICoords ? aiLng : null) ??
-            resolvedPlace?.lng ??
-            lastKnownCoords?.lng ??
-            fallbackCoords?.lng ??
-            null,
+          location: activity.location || null,
+          lat: actCoords?.lat ?? null,
+          lng: actCoords?.lng ?? null,
         },
       });
       if (saved.lat != null && saved.lng != null) {

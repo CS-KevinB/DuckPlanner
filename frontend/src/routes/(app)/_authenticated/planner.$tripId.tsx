@@ -42,6 +42,7 @@ interface Trip {
   startDate: string
   endDate: string
   image?: string
+  notes?: string
 }
 
 interface PlannerEvent {
@@ -381,6 +382,21 @@ function PlannerPage() {
           })
         return pins
       }
+      if (ev.type === 'hotel') {
+        const h = ev.details as any
+        if (h?.lat == null || h?.lng == null) return []
+        return [
+          {
+            id: h.id,
+            name: `Hotel – ${h.address}`,
+            type: 'hotel' as const,
+            location: h.address ?? null,
+            lat: h.lat,
+            lng: h.lng,
+            time: h.checkIn ?? ev.time,
+          },
+        ]
+      }
       return []
     })
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
@@ -421,8 +437,8 @@ function PlannerPage() {
 
   return (
     <div className="lg:p-6 lg:flex lg:gap-6 py-8 px-3">
-      <div className="lg:flex-1 lg:space-y-6 flex flex-col gap-6 mb-6">
-        <div className="flex flex-col gap-3 sm:flex-row justify-between items-start mb-4">
+      <div className="lg:flex-1 lg:space-y-6 flex flex-col gap-4 mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row justify-between items-start">
           <div>
             <h1 className="text-xl font-semibold">{selectedTrip.name}</h1>
             <p>
@@ -450,6 +466,9 @@ function PlannerPage() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+        <div className="flex flex-col text-muted-foreground/60">
+          <span>{selectedTrip.notes}</span>
         </div>
 
         {daysBetween.map((day) => {

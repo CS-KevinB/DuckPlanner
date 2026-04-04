@@ -10,6 +10,7 @@ import {
   FormLabel,
   FormControl,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
@@ -154,6 +155,9 @@ export default function AIPlanner({ userId }: { userId: string }) {
                       </FormControl>
                     </PopoverContent>
                   </Popover>
+                  <FormDescription className="text-muted-foreground/60">
+                    Note that longer trips may take more time to generate.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

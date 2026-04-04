@@ -22,3 +22,37 @@ export async function osmGeocode(
     lng: parseFloat(data[0].lon),
   };
 }
+
+type GeocodeTask = {
+  query: string;
+  resolve: (r: { lat: number; lng: number } | null) => void;
+};
+
+const geocodeQueue: GeocodeTask[] = [];
+let drainRunning = false;
+
+async function drainGeocodeQueue(): Promise<void> {
+  if (drainRunning) return;
+  drainRunning = true;
+  while (geocodeQueue.length > 0) {
+    const task = geocodeQueue.shift()!;
+    try {
+      task.resolve(await osmGeocode(task.query));
+    } catch {
+      task.resolve(null);
+    }
+    if (geocodeQueue.length > 0) {
+      await new Promise<void>((r) => setTimeout(r, 1100));
+    }
+  }
+  drainRunning = false;
+}
+
+export function osmGeocodeThrottled(
+  query: string,
+): Promise<{ lat: number; lng: number } | null> {
+  return new Promise((resolve) => {
+    geocodeQueue.push({ query, resolve });
+    drainGeocodeQueue();
+  });
+}

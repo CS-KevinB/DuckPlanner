@@ -15,12 +15,12 @@ type MapPin = {
 }
 
 const TYPE_COLOR: Record<PinType, string> = {
-  activity: '#06394b',
-  hotel: '#06394b',
+  activity: '#a47ed9',
+  hotel: '#7ed984',
   rental: '#06394b',
-  flight: '#06394b',
-  trip: '#06394b',
-  rideshare: '#06394b',
+  flight: '#38bdf8',
+  trip: '#1e3a8a',
+  rideshare: '#d97e96',
 }
 
 const TYPE_LABEL: Record<PinType, string> = {
@@ -82,7 +82,7 @@ const ICONS: Record<PinType, L.DivIcon> = {
   hotel: makePinIcon(TYPE_COLOR.hotel),
   rental: makePinIcon(TYPE_COLOR.rental),
   flight: FLIGHT_ICON,
-  trip: makePinIcon('#6a6295'),
+  trip: makePinIcon(TYPE_COLOR.trip),
   rideshare: makePinIcon(TYPE_COLOR.rideshare),
 }
 
@@ -148,6 +148,10 @@ export default function Map({ pins }: { pins: MapPin[] }) {
     visiblePins.forEach((p) => {
       L.marker([p.lat!, p.lng!], { icon: ICONS[p.type] })
         .addTo(layer)
+        .bindTooltip(p.name, {
+          direction: 'top',
+          offset: [0, -(ICONS[p.type].options.iconSize as [number, number])[1]],
+        })
         .bindPopup(
           `<b style="color:${TYPE_COLOR[p.type]}">${p.name}</b>${
             p.location

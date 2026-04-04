@@ -163,8 +163,6 @@ export function AddRideshareDialog({
     },
   })
 
-  console.log(form.formState.errors)
-
   async function onSubmit(data: z.infer<typeof formSchema>) {
     if (editingRideshare && editingRideshare.id) {
       updateRideshare({

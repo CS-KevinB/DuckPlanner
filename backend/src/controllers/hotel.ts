@@ -33,7 +33,7 @@ export async function getHotelsByTrip(req: Request, res: Response) {
   }
 }
 
-// Creates a hotel event in memory
+// Creates a hotel event
 export async function createHotel(req: Request, res: Response) {
   const {
     tripId,
@@ -79,6 +79,7 @@ export async function createHotel(req: Request, res: Response) {
       } as any,
     });
     res.status(201).json(hotel);
+    console.log(hotel);
   } catch (error) {
     console.error("createHotel error:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -86,6 +87,7 @@ export async function createHotel(req: Request, res: Response) {
 }
 
 // PUT /api/hotels/:hotelId
+// Update hotel event
 export async function updateHotel(req: Request, res: Response) {
   const hotelId = req.params.hotelId;
 

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { osmGeocode } from "./geocode.js";
+import { osmGeocode, osmGeocodeThrottled } from "./geocode.js";
 import {
   PrismaClient,
   Activity,
@@ -62,6 +62,24 @@ function dateKeyFromUnknown(value: unknown): string | null {
 function parseOptionalNumber(value: unknown): number | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseValidCoord(
+  value: unknown,
+  min: number,
+  max: number,
+): number | null {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return n;
+}
+
+function parseAILatLng(raw: any): { lat: number; lng: number } | null {
+  const lat = parseValidCoord(raw?.lat, -90, 90);
+  const lng = parseValidCoord(raw?.lng, -180, 180);
+  if (lat === null || lng === null) return null;
+  if (lat === 0 && lng === 0) return null; // common model hallucination for "unknown"
+  return { lat, lng };
 }
 
 function parseOptionalDate(value: unknown): Date | null {
@@ -329,6 +347,8 @@ Extract and return a JSON object with the following structure:
     {
       "name": "Activity name (e.g. 'Hiking in the mountains')",
       "location": "Specific landmark or neighborhood with city, no parentheses (e.g. 'Taj Mahal, Agra' or 'Times Square, New York' or 'Eiffel Tower, Paris')",
+      "lat": 48.8584,
+      "lng": 2.2945,
       "startTime": "2026-01-01T10:00:00Z",
       "endTime": "2026-01-01T14:00:00Z",
       "notes": "Any additional notes"
@@ -364,7 +384,11 @@ Extract and return a JSON object with the following structure:
       "providerName": "Uber",
       "pickupTime": "2026-01-01T08:00:00Z",
       "pickupLocation": "JFK Airport",
+      "pickupLat": 40.6413,
+      "pickupLng": -73.7781,
       "dropoffLocation": "Hotel",
+      "dropoffLat": 40.7580,
+      "dropoffLng": -73.9855,
       "notes": "Airport transfer"
     }
   ]
@@ -429,20 +453,16 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
       (typeof parsedPlan.trip?.destination === "string"
         ? parsedPlan.trip.destination
         : "");
+    const destination =
+      typeof parsedPlan.trip?.destination === "string"
+        ? parsedPlan.trip.destination.trim()
+        : "";
     const tripResolvedPlace = await resolveFirstGeocodedPlace([
       parsedPlan.trip?.destination,
       anchorLocation,
       parsedPlan.trip?.name,
     ]);
-    const destination =
-      typeof parsedPlan.trip?.destination === "string"
-        ? parsedPlan.trip.destination.trim()
-        : "";
-    const fallbackCoords = await resolveFirstGeocodedPlace([
-      destination,
-      anchorLocation,
-      parsedPlan.trip.name,
-    ]);
+    const fallbackCoords = tripResolvedPlace;
 
     parsedPlan.activities = Array.isArray(parsedPlan.activities)
       ? parsedPlan.activities
@@ -533,20 +553,119 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     }
 
     // write the trip plan to the database
-    // 1. create the trip
     const cleanedDestination = sanitizeLocationText(
       parsedPlan.trip.destination,
     );
     const cleanedTripName = sanitizeLocationText(parsedPlan.trip.name);
     const tripGeocodeQuery = cleanedDestination || cleanedTripName || "";
-    const tripCoords = tripGeocodeQuery
-      ? await osmGeocode(tripGeocodeQuery)
-      : null;
-    const tripImage = await fetchUnsplashTripImage([
-      parsedPlan.trip?.destination,
-      parsedPlan.trip?.name,
-      userText,
+
+    // Phase A: build a flat list of geocode requests for all items that
+    // don't already have AI-provided coordinates.
+    type GeocodeReq = { key: string; query: string };
+    const geocodeRequests: GeocodeReq[] = [];
+
+    if (tripGeocodeQuery) {
+      geocodeRequests.push({ key: "trip", query: tripGeocodeQuery });
+    }
+
+    // Prepare activity metadata so we only iterate once
+    const activityMeta = (parsedPlan.activities as any[]).map((activity, i) => {
+      const aiCoords = parseAILatLng(activity);
+      const cleanedLocation = sanitizeLocationText(activity.location);
+      if (!aiCoords) {
+        const search = cleanedLocation || sanitizeLocationText(activity.name);
+        if (search)
+          geocodeRequests.push({ key: `activity:${i}`, query: search });
+      }
+      return { activity, cleanedLocation, aiCoords };
+    });
+
+    // Prepare flight metadata
+    const flightMeta = (parsedPlan.flights as any[]).map((flight, idx) => {
+      const departureTime = parseOptionalDate(flight?.departureTime);
+      const departureAirport = sanitizeLocationText(flight?.departureAirport);
+      const arrivalAirport = sanitizeLocationText(flight?.arrivalAirport);
+      if (departureAirport)
+        geocodeRequests.push({
+          key: `flight:${idx}:dep`,
+          query: departureAirport,
+        });
+      if (arrivalAirport)
+        geocodeRequests.push({
+          key: `flight:${idx}:arr`,
+          query: arrivalAirport,
+        });
+      return { flight, departureTime, departureAirport, arrivalAirport, idx };
+    });
+
+    // Prepare hotel metadata
+    const hotelMeta = (parsedPlan.hotels as any[]).map((hotel, idx) => {
+      const checkIn = parseOptionalDate(hotel?.checkIn);
+      const checkOut = parseOptionalDate(hotel?.checkOut);
+      const cleanedHotelAddress =
+        sanitizeLocationText(hotel?.address) ||
+        String(hotel?.address || "").trim();
+      if (cleanedHotelAddress)
+        geocodeRequests.push({
+          key: `hotel:${idx}`,
+          query: cleanedHotelAddress,
+        });
+      return { hotel, checkIn, checkOut, cleanedHotelAddress, idx };
+    });
+
+    // Prepare rideshare metadata
+    const rideshareMeta = (parsedPlan.rideshares as any[]).map(
+      (rideshare, idx) => {
+        const providerName = String(rideshare?.providerName || "").trim();
+        const pickupLocation = sanitizeLocationText(rideshare.pickupLocation);
+        const dropoffLocation = sanitizeLocationText(rideshare.dropoffLocation);
+        const aiPickup = parseAILatLng({
+          lat: rideshare?.pickupLat,
+          lng: rideshare?.pickupLng,
+        });
+        const aiDropoff = parseAILatLng({
+          lat: rideshare?.dropoffLat,
+          lng: rideshare?.dropoffLng,
+        });
+        if (!aiPickup && pickupLocation)
+          geocodeRequests.push({
+            key: `rs:${idx}:pickup`,
+            query: pickupLocation,
+          });
+        if (!aiDropoff && dropoffLocation)
+          geocodeRequests.push({
+            key: `rs:${idx}:dropoff`,
+            query: dropoffLocation,
+          });
+        return {
+          rideshare,
+          providerName,
+          pickupLocation,
+          dropoffLocation,
+          aiPickup,
+          aiDropoff,
+          idx,
+        };
+      },
+    );
+
+    const [geocodeResults, tripImage] = await Promise.all([
+      Promise.all(
+        geocodeRequests.map(async (req) => ({
+          key: req.key,
+          coords: await osmGeocodeThrottled(req.query),
+        })),
+      ),
+      fetchUnsplashTripImage([
+        parsedPlan.trip?.destination,
+        parsedPlan.trip?.name,
+        userText,
+      ]),
     ]);
+
+    const coordsMap = new Map(geocodeResults.map((r) => [r.key, r.coords]));
+    const tripCoords = coordsMap.get("trip") ?? null;
+
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
@@ -557,7 +676,6 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         image: tripImage,
         lat: tripCoords?.lat ?? null,
         lng: tripCoords?.lng ?? null,
-        //destination: parsedPlan.trip.name,
       },
     });
 
@@ -574,167 +692,151 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
       },
     });
 
+    // parallel DB writes for all trip items
+    const [
+      savedActivities,
+      savedFlights,
+      savedHotels,
+      savedRentalCars,
+      savedRideshares,
+    ] = await Promise.all([
+      // Activities
+      Promise.all(
+        activityMeta.map(({ activity, cleanedLocation, aiCoords }, i) => {
+          const coords =
+            aiCoords ??
+            coordsMap.get(`activity:${i}`) ??
+            fallbackCoords ??
+            null;
+          return prisma.activity.create({
+            data: {
+              tripId: trip.id,
+              name: activity.name,
+              startTime: parseOptionalDate(activity.startTime),
+              endTime: parseOptionalDate(activity.endTime),
+              notes: activity.notes || null,
+              location: cleanedLocation,
+              lat: coords?.lat ?? null,
+              lng: coords?.lng ?? null,
+            },
+          });
+        }),
+      ),
+
+      // Flights
+      Promise.all(
+        flightMeta
+          .filter(({ departureTime }) => !!departureTime)
+          .map(
+            ({
+              flight,
+              departureTime,
+              departureAirport,
+              arrivalAirport,
+              idx,
+            }) =>
+              prisma.flight.create({
+                data: {
+                  tripId: trip.id,
+                  flightNumber: flight.flightNumber || null,
+                  departureAirport,
+                  arrivalAirport,
+                  departureTime: departureTime!,
+                  arrivalTime: parseOptionalDate(flight.arrivalTime),
+                  seatNumber: flight.seatNumber || null,
+                  departureLat: coordsMap.get(`flight:${idx}:dep`)?.lat ?? null,
+                  departureLng: coordsMap.get(`flight:${idx}:dep`)?.lng ?? null,
+                  arrivalLat: coordsMap.get(`flight:${idx}:arr`)?.lat ?? null,
+                  arrivalLng: coordsMap.get(`flight:${idx}:arr`)?.lng ?? null,
+                },
+              }),
+          ),
+      ),
+
+      // Hotels
+      Promise.all(
+        hotelMeta
+          .filter(({ checkIn, checkOut }) => !!checkIn && !!checkOut)
+          .map(({ hotel, checkIn, checkOut, cleanedHotelAddress, idx }) => {
+            const hotelCoords =
+              coordsMap.get(`hotel:${idx}`) ?? fallbackCoords ?? null;
+            return prisma.hotel.create({
+              data: {
+                tripId: trip.id,
+                address: cleanedHotelAddress,
+                checkIn: checkIn!,
+                checkOut: checkOut!,
+                roomNumber: hotel.roomNumber || hotel.roomType || null,
+                lat: hotelCoords?.lat ?? null,
+                lng: hotelCoords?.lng ?? null,
+              },
+            });
+          }),
+      ),
+
+      // Rental cars (no geocoding needed)
+      Promise.all(
+        (parsedPlan.rentalCars as any[])
+          .filter((car) => String(car?.name || "").trim())
+          .map((car) =>
+            prisma.rentalCar.create({
+              data: {
+                tripId: trip.id,
+                name: String(car.name).trim(),
+                pickupTime: parseOptionalDate(car.pickupTime),
+                dropoffTime: parseOptionalDate(car.dropoffTime),
+                notes: car.notes || null,
+              },
+            }),
+          ),
+      ),
+
+      // Rideshares
+      Promise.all(
+        rideshareMeta
+          .filter(({ providerName }) => !!providerName)
+          .map(
+            ({
+              rideshare,
+              providerName,
+              pickupLocation,
+              dropoffLocation,
+              aiPickup,
+              aiDropoff,
+              idx,
+            }) => {
+              const pickupCoords =
+                aiPickup ?? coordsMap.get(`rs:${idx}:pickup`) ?? null;
+              const dropoffCoords =
+                aiDropoff ?? coordsMap.get(`rs:${idx}:dropoff`) ?? null;
+              return prisma.rideshare.create({
+                data: {
+                  tripId: trip.id,
+                  providerName,
+                  pickupTime: parseOptionalDate(rideshare.pickupTime),
+                  pickupLocation,
+                  dropoffLocation,
+                  pickupLat: pickupCoords?.lat ?? null,
+                  pickupLng: pickupCoords?.lng ?? null,
+                  dropoffLat: dropoffCoords?.lat ?? null,
+                  dropoffLng: dropoffCoords?.lng ?? null,
+                  notes: rideshare.notes || null,
+                },
+              });
+            },
+          ),
+      ),
+    ]);
+
     // 3. save parsed data to database
     const savedPlan = {
       trip,
-      activities: [] as Activity[],
-      flights: [] as Flight[],
-      hotels: [] as Hotel[],
-      rentalCars: [] as RentalCar[],
-      rideshares: [] as Rideshare[],
+      activities: savedActivities as Activity[],
+      flights: savedFlights as Flight[],
+      hotels: savedHotels as Hotel[],
+      rentalCars: savedRentalCars as RentalCar[],
+      rideshares: savedRideshares as Rideshare[],
     };
-    let lastKnownCoords: { lat: number; lng: number } | null = fallbackCoords
-      ? { lat: fallbackCoords.lat, lng: fallbackCoords.lng }
-      : null;
-
-    // 4. import activities from parsed plan
-    for (const activity of parsedPlan.activities || []) {
-      const cleanedLocation = sanitizeLocationText(activity.location);
-      const activitySearch =
-        cleanedLocation || sanitizeLocationText(activity.name);
-      const actCoords = activitySearch
-        ? await osmGeocode(activitySearch)
-        : null;
-      const activityCoords =
-        actCoords ||
-        lastKnownCoords ||
-        fallbackCoords ||
-        (tripResolvedPlace
-          ? { lat: tripResolvedPlace.lat, lng: tripResolvedPlace.lng }
-          : null);
-      const saved = await prisma.activity.create({
-        data: {
-          tripId: trip.id,
-          name: activity.name,
-          startTime: parseOptionalDate(activity.startTime),
-          endTime: parseOptionalDate(activity.endTime),
-          notes: activity.notes || null,
-          location: cleanedLocation,
-          lat: activityCoords?.lat ?? null,
-          lng: activityCoords?.lng ?? null,
-        },
-      });
-      if (saved.lat != null && saved.lng != null) {
-        lastKnownCoords = { lat: saved.lat, lng: saved.lng };
-      }
-      savedPlan.activities.push(saved);
-    }
-
-    // 5. import flights from parsed plan
-    for (const flight of parsedPlan.flights || []) {
-      const departureTime = parseOptionalDate(flight?.departureTime);
-      if (!departureTime) {
-        continue;
-      }
-
-      const departureAirport = sanitizeLocationText(flight?.departureAirport);
-      const arrivalAirport = sanitizeLocationText(flight?.arrivalAirport);
-      const departureCoords = departureAirport
-        ? await osmGeocode(departureAirport)
-        : null;
-      const arrivalCoords = arrivalAirport
-        ? await osmGeocode(arrivalAirport)
-        : null;
-
-      const saved = await prisma.flight.create({
-        data: {
-          tripId: trip.id,
-          flightNumber: flight.flightNumber || null,
-          departureAirport,
-          arrivalAirport,
-          departureTime,
-          arrivalTime: parseOptionalDate(flight.arrivalTime),
-          seatNumber: flight.seatNumber || null,
-          departureLat: departureCoords?.lat ?? null,
-          departureLng: departureCoords?.lng ?? null,
-          arrivalLat: arrivalCoords?.lat ?? null,
-          arrivalLng: arrivalCoords?.lng ?? null,
-        },
-      });
-      savedPlan.flights.push(saved);
-    }
-
-    // 6. import hotels from parsed plan
-    for (const hotel of parsedPlan.hotels || []) {
-      const checkIn = parseOptionalDate(hotel?.checkIn);
-      const checkOut = parseOptionalDate(hotel?.checkOut);
-      if (!checkIn || !checkOut) {
-        continue;
-      }
-
-      const resolvedHotel = await resolveFirstGeocodedPlace([
-        hotel.address,
-        `${hotel.address} ${parsedPlan.trip.destination || ""}`,
-      ]);
-      const cleanedHotelAddress =
-        sanitizeLocationText(resolvedHotel?.label || hotel?.address) ||
-        String(hotel?.address || "").trim();
-
-      const saved = await prisma.hotel.create({
-        data: {
-          tripId: trip.id,
-          address: cleanedHotelAddress,
-          checkIn,
-          checkOut,
-          roomNumber: hotel.roomNumber || hotel.roomType || null,
-          // lat: resolvedHotel?.lat ?? fallbackCoords?.lat ?? null,
-          // lng: resolvedHotel?.lng ?? fallbackCoords?.lng ?? null,
-        },
-      });
-      savedPlan.hotels.push(saved);
-    }
-
-    // 7. import rental cars from parsed plan
-    for (const car of parsedPlan.rentalCars || []) {
-      const rentalName = String(car?.name || "").trim();
-      if (!rentalName) {
-        continue;
-      }
-
-      const saved = await prisma.rentalCar.create({
-        data: {
-          tripId: trip.id,
-          name: rentalName,
-          pickupTime: parseOptionalDate(car.pickupTime),
-          dropoffTime: parseOptionalDate(car.dropoffTime),
-          notes: car.notes || null,
-        },
-      });
-      savedPlan.rentalCars.push(saved);
-    }
-
-    // 8. import rideshares from parsed plan
-    for (const rideshare of parsedPlan.rideshares || []) {
-      const providerName = String(rideshare?.providerName || "").trim();
-      if (!providerName) {
-        continue;
-      }
-
-      const pickupLocation = sanitizeLocationText(rideshare.pickupLocation);
-      const dropoffLocation = sanitizeLocationText(rideshare.dropoffLocation);
-      const pickupCoords = pickupLocation
-        ? await osmGeocode(pickupLocation)
-        : null;
-      const dropoffCoords = dropoffLocation
-        ? await osmGeocode(dropoffLocation)
-        : null;
-
-      const saved = await prisma.rideshare.create({
-        data: {
-          tripId: trip.id,
-          providerName,
-          pickupTime: parseOptionalDate(rideshare.pickupTime),
-          pickupLocation,
-          dropoffLocation,
-          pickupLat: pickupCoords?.lat ?? null,
-          pickupLng: pickupCoords?.lng ?? null,
-          dropoffLat: dropoffCoords?.lat ?? null,
-          dropoffLng: dropoffCoords?.lng ?? null,
-          notes: rideshare.notes || null,
-        },
-      });
-      savedPlan.rideshares.push(saved);
-    }
 
     if (!hasExplicitDowntimeRequest(String(userText))) {
       const tripDays = listTripDays(parsedStartDate, parsedEndDate);

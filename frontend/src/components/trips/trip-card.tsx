@@ -133,7 +133,7 @@ export default function TripCard({
         <div className="flex gap-2 w-full justify-end pr-5">
           <div className="inline-flex items-center rounded-md overflow-hidden border">
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger data-testid="trip-menu-trigger" asChild>
                 <Button variant="outline" size="icon" aria-label="More">
                   <MoreHorizontal className="size-4" />
                 </Button>
@@ -141,6 +141,7 @@ export default function TripCard({
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuGroup>
                   <DropdownMenuItem
+                    data-testid="delete-trip-trigger"
                     variant="destructive"
                     onClick={() => handleDelete({ tripId: trip.id })}
                   >

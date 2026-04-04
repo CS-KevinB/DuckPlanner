@@ -205,6 +205,7 @@ export function AddHotelDialog({
                         <Button
                           type="button"
                           variant="outline"
+                          data-testid="hotel-checkin-trigger"
                           className={cn(
                             'w-full justify-start text-left font-normal',
                             !checkInDate && 'text-muted-foreground',
@@ -269,6 +270,7 @@ export function AddHotelDialog({
                         <Button
                           type="button"
                           variant="outline"
+                          data-testid="hotel-checkout-trigger"
                           className={cn(
                             'w-full justify-start text-left font-normal',
                             !checkOutDate && 'text-muted-foreground',
@@ -331,6 +333,7 @@ export function AddHotelDialog({
                     <FormControl>
                       <Input
                         {...field}
+                        data-testid="hotel-address-input"
                         placeholder="e.g. 123 Main St, Anytown USA"
                       />
                     </FormControl>
@@ -346,7 +349,11 @@ export function AddHotelDialog({
                   <FormItem>
                     <FormLabel>Room Number</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="e.g. 205" />
+                      <Input
+                        {...field}
+                        data-testid="hotel-room-input"
+                        placeholder="e.g. 205"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -362,7 +369,9 @@ export function AddHotelDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" data-testid="hotel-submit-button">
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

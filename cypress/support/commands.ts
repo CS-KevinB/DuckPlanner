@@ -40,6 +40,13 @@
 import { User } from "better-auth";
 import { createAuthClient } from "better-auth/react";
 
+interface Trip {
+  name: string;
+  notes: string;
+  startDate: string;
+  endDate: string;
+}
+
 const authClient = createAuthClient({
   basePath: "/api/auth",
   trustedOrigins: ["http://localhost:3000", "http://localhost:3000/trips"],
@@ -50,15 +57,7 @@ declare global {
     interface Chainable {
       seedUser(email: string, password: string, name: string): Chainable<void>;
       loginProgrammatic(email: string, password: string): Chainable<void>;
-      getUser(): Chainable<User | undefined>;
-      addTrip(
-        userId: string,
-        name: string,
-        startDate: string,
-        endDate: string,
-        notes: string,
-        attendees: string[],
-      ): Chainable<void>;
+      addTrip(testTrip: Trip): Chainable<void>;
     }
   }
 }
@@ -86,26 +85,29 @@ Cypress.Commands.add("loginProgrammatic", (email, password) => {
   });
 });
 
-Cypress.Commands.add("getUser", () => {
-  return authClient.useSession().data?.user;
-});
+Cypress.Commands.add("addTrip", (testTrip: Trip) => {
+  cy.get("[data-testid='create-trip-button']").click();
 
-Cypress.Commands.add(
-  "addTrip",
-  (userId, name, startDate, endDate, attendees, notes) => {
-    cy.request({
-      method: "POST",
-      url: "http://localhost:3000/api/trips",
-      body: {
-        userId,
-        name,
-        startDate,
-        endDate,
-        notes,
-        attendees,
-      },
-    });
-  },
-);
+  // Fill trip name
+  cy.get("[data-testid='trip-name-input']").type(testTrip.name);
+
+  // Open the calendar popover
+  cy.get("[data-testid='trip-date-picker']").click();
+
+  // Select a start date and end date by clicking day cells
+  // The calendar renders day buttons with the date as their text content
+  // Click two separate days to form a range
+  cy.get(".rdp-day_button").contains("10").first().click();
+  cy.get(".rdp-day_button").contains("20").first().click();
+
+  // Close the popover by clicking outside or pressing Escape
+  cy.get("[data-testid='trip-name-input']").click();
+
+  // Fill notes
+  cy.get("[data-testid='trip-notes-input']").type(testTrip.notes);
+
+  // Submit
+  cy.get("[data-testid='trip-submit-button']").click();
+});
 
 export {};

@@ -19,7 +19,7 @@ export function AddEventDropdown({ onSelect }: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="outline" data-testid="add-event-trigger">
           <Plus className="w-4 h-4 mr-2" /> Add Event
         </Button>
       </DropdownMenuTrigger>
@@ -28,7 +28,10 @@ export function AddEventDropdown({ onSelect }: Props) {
         <DropdownMenuItem onClick={() => onSelect('flight')}>
           Flight
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onSelect('hotel')}>
+        <DropdownMenuItem
+          data-testid="add-hotel-menu-item"
+          onClick={() => onSelect('hotel')}
+        >
           Hotel
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onSelect('activity')}>

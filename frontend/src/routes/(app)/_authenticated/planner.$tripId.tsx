@@ -548,6 +548,7 @@ function PlannerPage() {
                         {ev.type === 'hotel' && (
                           <div className="flex items-center gap-2">
                             <button
+                              data-testid="edit-hotel-trigger"
                               onClick={() => handleEditHotel(ev)}
                               className="p-2 hover:bg-green-200 rounded-md transition-colors"
                               title="Edit hotel"
@@ -555,6 +556,7 @@ function PlannerPage() {
                               <Edit2 className="w-4 h-4 text-gray-600" />
                             </button>
                             <button
+                              data-testid="delete-hotel-trigger"
                               onClick={() =>
                                 deleteHotel(ev.id.replace(/-checkout$/, ''))
                               }

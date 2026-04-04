@@ -237,7 +237,7 @@ export default function TripForm({
       <DialogTrigger className="w-full">
         {initial ? (
           initial.image ? (
-            <div className="group relative">
+            <div data-testid="edit-trip-trigger" className="group relative">
               <img
                 src={initial.image}
                 alt={initial.name}
@@ -247,6 +247,7 @@ export default function TripForm({
             </div>
           ) : (
             <Button
+              data-testid="edit-trip-trigger"
               variant="outline"
               className="w-full h-40 cursor-pointer flex items-center justify-center rounded-t-md border-dashed border-gray-200 text-gray-500"
             >
@@ -285,18 +286,16 @@ export default function TripForm({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
+                    <FormLabel className="block mb-1">
+                      Trip Name <span className="text-red-500">*</span>
+                    </FormLabel>
                     <FormControl>
-                      <div>
-                        <FormLabel className="block mb-1">
-                          Trip Name <span className="text-red-500">*</span>
-                        </FormLabel>
-                        <Input
-                          type="text"
-                          className="w-full border px-2 py-1 rounded"
-                          data-testid="trip-name-input"
-                          {...field}
-                        />
-                      </div>
+                      <Input
+                        type="text"
+                        className="w-full border px-2 py-1 rounded"
+                        data-testid="trip-name-input"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -313,7 +312,10 @@ export default function TripForm({
                       Dates <span className="text-red-500">*</span>
                     </Label>
                     <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                      <PopoverTrigger asChild>
+                      <PopoverTrigger
+                        data-testid="trip-daterange-trigger"
+                        asChild
+                      >
                         <Button
                           variant="outline"
                           id="dates"
@@ -337,6 +339,7 @@ export default function TripForm({
                             classNames={{
                               today: 'bg-gray-100 text-gray-800 rounded-md',
                             }}
+                            data-testid="trip-daterange-picker"
                             captionLayout="dropdown"
                             onSelect={(value) => {
                               form.setValue(

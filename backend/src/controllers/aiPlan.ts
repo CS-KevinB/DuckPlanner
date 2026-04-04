@@ -171,6 +171,21 @@ function cleanLocation(loc: string): string {
   return loc.replace(/\s*\(.*?\)/g, "").trim();
 }
 
+function sanitizeLocationText(value: unknown): string | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+
+  const withoutCoordinates = raw
+    .replace(/\(\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?\s*\)/g, "")
+    .replace(/-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+,/g, ",")
+    .trim();
+
+  if (!withoutCoordinates) return null;
+  return cleanLocation(withoutCoordinates);
+}
+
 async function fetchUnsplashTripImage(
   candidates: Array<string | null | undefined>,
 ): Promise<string | null> {
@@ -519,7 +534,14 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // write the trip plan to the database
     // 1. create the trip
-    const tripCoords = await osmGeocode(cleanLocation(parsedPlan.trip.name));
+    const cleanedDestination = sanitizeLocationText(
+      parsedPlan.trip.destination,
+    );
+    const cleanedTripName = sanitizeLocationText(parsedPlan.trip.name);
+    const tripGeocodeQuery = cleanedDestination || cleanedTripName || "";
+    const tripCoords = tripGeocodeQuery
+      ? await osmGeocode(tripGeocodeQuery)
+      : null;
     const tripImage = await fetchUnsplashTripImage([
       parsedPlan.trip?.destination,
       parsedPlan.trip?.name,
@@ -530,10 +552,7 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         name: parsedPlan.trip.name,
         startDate: parsedStartDate,
         endDate: parsedEndDate,
-        destination:
-          typeof parsedPlan.trip.destination === "string"
-            ? parsedPlan.trip.destination
-            : null,
+        destination: cleanedDestination,
         notes: parsedPlan.trip.notes || null,
         image: tripImage,
         lat: tripCoords?.lat ?? null,
@@ -570,10 +589,19 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
 
     // 4. import activities from parsed plan
     for (const activity of parsedPlan.activities || []) {
-      const actCoords = await osmGeocode(activity.location || activity.name);
-      const cleanedLocation = activity.location
-        ? cleanLocation(activity.location)
+      const cleanedLocation = sanitizeLocationText(activity.location);
+      const activitySearch =
+        cleanedLocation || sanitizeLocationText(activity.name);
+      const actCoords = activitySearch
+        ? await osmGeocode(activitySearch)
         : null;
+      const activityCoords =
+        actCoords ||
+        lastKnownCoords ||
+        fallbackCoords ||
+        (tripResolvedPlace
+          ? { lat: tripResolvedPlace.lat, lng: tripResolvedPlace.lng }
+          : null);
       const saved = await prisma.activity.create({
         data: {
           tripId: trip.id,
@@ -581,9 +609,9 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           startTime: parseOptionalDate(activity.startTime),
           endTime: parseOptionalDate(activity.endTime),
           notes: activity.notes || null,
-          location: activity.location || null,
-          lat: actCoords?.lat ?? null,
-          lng: actCoords?.lng ?? null,
+          location: cleanedLocation,
+          lat: activityCoords?.lat ?? null,
+          lng: activityCoords?.lng ?? null,
         },
       });
       if (saved.lat != null && saved.lng != null) {
@@ -599,13 +627,28 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         continue;
       }
 
+      const departureAirport = sanitizeLocationText(flight?.departureAirport);
+      const arrivalAirport = sanitizeLocationText(flight?.arrivalAirport);
+      const departureCoords = departureAirport
+        ? await osmGeocode(departureAirport)
+        : null;
+      const arrivalCoords = arrivalAirport
+        ? await osmGeocode(arrivalAirport)
+        : null;
+
       const saved = await prisma.flight.create({
         data: {
           tripId: trip.id,
           flightNumber: flight.flightNumber || null,
+          departureAirport,
+          arrivalAirport,
           departureTime,
           arrivalTime: parseOptionalDate(flight.arrivalTime),
           seatNumber: flight.seatNumber || null,
+          departureLat: departureCoords?.lat ?? null,
+          departureLng: departureCoords?.lng ?? null,
+          arrivalLat: arrivalCoords?.lat ?? null,
+          arrivalLng: arrivalCoords?.lng ?? null,
         },
       });
       savedPlan.flights.push(saved);
@@ -623,11 +666,14 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         hotel.address,
         `${hotel.address} ${parsedPlan.trip.destination || ""}`,
       ]);
+      const cleanedHotelAddress =
+        sanitizeLocationText(resolvedHotel?.label || hotel?.address) ||
+        String(hotel?.address || "").trim();
 
       const saved = await prisma.hotel.create({
         data: {
           tripId: trip.id,
-          address: resolvedHotel?.label || String(hotel?.address || "").trim(),
+          address: cleanedHotelAddress,
           checkIn,
           checkOut,
           roomNumber: hotel.roomNumber || hotel.roomType || null,
@@ -664,13 +710,26 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
         continue;
       }
 
+      const pickupLocation = sanitizeLocationText(rideshare.pickupLocation);
+      const dropoffLocation = sanitizeLocationText(rideshare.dropoffLocation);
+      const pickupCoords = pickupLocation
+        ? await osmGeocode(pickupLocation)
+        : null;
+      const dropoffCoords = dropoffLocation
+        ? await osmGeocode(dropoffLocation)
+        : null;
+
       const saved = await prisma.rideshare.create({
         data: {
           tripId: trip.id,
           providerName,
           pickupTime: parseOptionalDate(rideshare.pickupTime),
-          pickupLocation: rideshare.pickupLocation || null,
-          dropoffLocation: rideshare.dropoffLocation || null,
+          pickupLocation,
+          dropoffLocation,
+          pickupLat: pickupCoords?.lat ?? null,
+          pickupLng: pickupCoords?.lng ?? null,
+          dropoffLat: dropoffCoords?.lat ?? null,
+          dropoffLng: dropoffCoords?.lng ?? null,
           notes: rideshare.notes || null,
         },
       });

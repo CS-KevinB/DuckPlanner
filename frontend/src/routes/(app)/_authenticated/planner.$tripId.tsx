@@ -519,7 +519,9 @@ function PlannerPage() {
                           </p>
                           <p className="text-sm text-gray-600">
                             {formatTime(ev.time)}
-                            {!isHotel && ev.location ? ` • ${ev.location}` : ''}
+                            {!isHotel && ev.location
+                              ? ` • ${formatDisplayLocation(ev.location)}`
+                              : ''}
                           </p>
                         </div>
 
@@ -673,7 +675,7 @@ function PlannerPage() {
                           )}
                           {ev.type === 'hotel' && 'address' in ev.details && (
                             <>
-                              <p>{ev.details.address}</p>
+                              <p>{formatDisplayLocation(ev.details.address)}</p>
                               {'roomNumber' in ev.details &&
                                 ev.details.roomNumber && (
                                   <p>
@@ -695,7 +697,7 @@ function PlannerPage() {
                                     <span className="font-medium">
                                       Location:
                                     </span>{' '}
-                                    {ev.details.location}
+                                    {formatDisplayLocation(ev.details.location)}
                                   </p>
                                 )}
                               {'startTime' in ev.details &&
@@ -774,7 +776,9 @@ function PlannerPage() {
                                       <span className="font-medium">
                                         Pickup:
                                       </span>{' '}
-                                      {ev.details.pickupLocation}
+                                      {formatDisplayLocation(
+                                        ev.details.pickupLocation,
+                                      )}
                                     </p>
                                   )}
                                 {'dropoffLocation' in ev.details &&
@@ -783,7 +787,9 @@ function PlannerPage() {
                                       <span className="font-medium">
                                         Drop-off:
                                       </span>{' '}
-                                      {ev.details.dropoffLocation}
+                                      {formatDisplayLocation(
+                                        ev.details.dropoffLocation,
+                                      )}
                                     </p>
                                   )}
                                 {'notes' in ev.details && ev.details.notes && (
@@ -948,6 +954,104 @@ function formatFullDateTime(t: string) {
     hour: 'numeric',
     minute: '2-digit',
   })
+}
+
+function isNumericText(value: string) {
+  const trimmed = value.trim()
+  return trimmed.length > 0 && Number.isFinite(Number(trimmed))
+}
+
+function isCoordinatePairText(value: string) {
+  const pieces = value.split(',')
+  return (
+    pieces.length === 2 && isNumericText(pieces[0]) && isNumericText(pieces[1])
+  )
+}
+
+function removeInlineCoordinatePair(value: string, startIndex: number) {
+  let index = startIndex
+
+  while (index < value.length && '0123456789+-'.includes(value[index])) {
+    index += 1
+  }
+
+  const firstPart = value.slice(startIndex, index)
+  if (!isNumericText(firstPart)) {
+    return null
+  }
+
+  let commaIndex = index
+  while (commaIndex < value.length && value[commaIndex] === ' ') {
+    commaIndex += 1
+  }
+
+  if (commaIndex >= value.length || value[commaIndex] !== ',') {
+    return null
+  }
+
+  commaIndex += 1
+  while (commaIndex < value.length && value[commaIndex] === ' ') {
+    commaIndex += 1
+  }
+
+  const secondStart = commaIndex
+  while (
+    commaIndex < value.length &&
+    '0123456789+-'.includes(value[commaIndex])
+  ) {
+    commaIndex += 1
+  }
+
+  const secondPart = value.slice(secondStart, commaIndex)
+  if (!isNumericText(secondPart)) {
+    return null
+  }
+
+  return {
+    endIndex: commaIndex,
+  }
+}
+
+function formatDisplayLocation(value?: string | null) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return ''
+
+  let withoutCoordinates = ''
+  let index = 0
+
+  while (index < raw.length) {
+    if (raw[index] === '(') {
+      const closeIndex = raw.indexOf(')', index + 1)
+      if (closeIndex !== -1) {
+        const inner = raw.slice(index + 1, closeIndex)
+        if (isCoordinatePairText(inner)) {
+          index = closeIndex + 1
+          continue
+        }
+      }
+      withoutCoordinates += raw[index]
+      index += 1
+      continue
+    }
+
+    const inline = removeInlineCoordinatePair(raw, index)
+    if (inline) {
+      index = inline.endIndex
+      continue
+    }
+
+    withoutCoordinates += raw[index]
+    index += 1
+  }
+
+  withoutCoordinates = withoutCoordinates
+    .split(' ')
+    .filter(Boolean)
+    .join(' ')
+    .replace(' ,', ',')
+    .trim()
+
+  return withoutCoordinates || 'Location unavailable'
 }
 
 function eventsFromFlight(flight: Flight): PlannerEvent[] {

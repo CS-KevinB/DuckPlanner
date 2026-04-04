@@ -171,6 +171,62 @@ function cleanLocation(loc: string): string {
   return loc.replace(/\s*\(.*?\)/g, "").trim();
 }
 
+async function fetchUnsplashTripImage(
+  candidates: Array<string | null | undefined>,
+): Promise<string | null> {
+  const accessKey = process.env.UNSPLASH_ACCESS_KEY;
+  if (!accessKey) {
+    console.warn(
+      "fetchUnsplashTripImage: UNSPLASH_ACCESS_KEY is not configured",
+    );
+    return null;
+  }
+
+  const query =
+    candidates
+      .map((value) => String(value || "").trim())
+      .find((value) => value.length > 0) || "travel destination";
+
+  const params = new URLSearchParams({
+    query,
+    orientation: "landscape",
+    content_filter: "high",
+  });
+
+  try {
+    const response = await fetch(
+      `https://api.unsplash.com/photos/random?${params.toString()}`,
+      {
+        headers: {
+          Authorization: `Client-ID ${accessKey}`,
+          "Accept-Version": "v1",
+        },
+      },
+    );
+
+    if (!response.ok) {
+      const body = await response.text();
+      console.error(
+        "fetchUnsplashTripImage: Unsplash API error",
+        response.status,
+        body,
+      );
+      return null;
+    }
+
+    const payload: any = await response.json();
+    return (
+      payload?.urls?.regular ||
+      payload?.urls?.full ||
+      payload?.urls?.small ||
+      null
+    );
+  } catch (error) {
+    console.error("fetchUnsplashTripImage error:", error);
+    return null;
+  }
+}
+
 export async function generatePlanFromText(req: Request, res: Response) {
   const { userText, userId, startDate, endDate } = req.body;
 
@@ -464,6 +520,11 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     // write the trip plan to the database
     // 1. create the trip
     const tripCoords = await osmGeocode(cleanLocation(parsedPlan.trip.name));
+    const tripImage = await fetchUnsplashTripImage([
+      parsedPlan.trip?.destination,
+      parsedPlan.trip?.name,
+      userText,
+    ]);
     const trip = await prisma.trip.create({
       data: {
         name: parsedPlan.trip.name,
@@ -474,6 +535,7 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
             ? parsedPlan.trip.destination
             : null,
         notes: parsedPlan.trip.notes || null,
+        image: tripImage,
         lat: tripCoords?.lat ?? null,
         lng: tripCoords?.lng ?? null,
         //destination: parsedPlan.trip.name,
@@ -569,8 +631,8 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           checkIn,
           checkOut,
           roomNumber: hotel.roomNumber || hotel.roomType || null,
-          lat: resolvedHotel?.lat ?? fallbackCoords?.lat ?? null,
-          lng: resolvedHotel?.lng ?? fallbackCoords?.lng ?? null,
+          // lat: resolvedHotel?.lat ?? fallbackCoords?.lat ?? null,
+          // lng: resolvedHotel?.lng ?? fallbackCoords?.lng ?? null,
         },
       });
       savedPlan.hotels.push(saved);

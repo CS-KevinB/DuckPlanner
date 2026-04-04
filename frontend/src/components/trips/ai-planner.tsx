@@ -24,8 +24,17 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { createAIPlan } from '@/lib/api/aiPlan'
-import { ChevronDownIcon, Sparkles } from 'lucide-react'
+import { ChevronDownIcon, Loader2, Sparkles } from 'lucide-react'
 import { getDateString } from '@/lib/utils'
+
+type LoadingStage = 'idle' | 'sending' | 'processing' | 'finalizing'
+
+const LOADING_STAGE_LABELS: Record<LoadingStage, string> = {
+  idle: '',
+  sending: 'Sending your request…',
+  processing: 'Waiting for AI and saving trip details…',
+  finalizing: 'Finalizing and opening your trip…',
+}
 
 function toLocalYMD(date: Date) {
   const year = date.getFullYear()
@@ -39,6 +48,7 @@ export default function AIPlanner({ userId }: { userId: string }) {
     defaultValues: { userText: '', startDate: '', endDate: '' },
   })
   const [loading, setLoading] = useState(false)
+  const [loadingStage, setLoadingStage] = useState<LoadingStage>('idle')
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const navigate = useNavigate()
@@ -51,6 +61,8 @@ export default function AIPlanner({ userId }: { userId: string }) {
       }
 
       setLoading(true)
+      setLoadingStage('sending')
+      setLoadingStage('processing')
       const r = await createAIPlan(
         userId,
         values.userText,
@@ -60,6 +72,12 @@ export default function AIPlanner({ userId }: { userId: string }) {
 
       const tripId = r?.trip?.id
       if (tripId) {
+        setLoadingStage('finalizing')
+        if (r?.meta?.retried) {
+          toast.info(
+            `We had trouble on the first attempt and retried ${r.meta.retryCount} time${r.meta.retryCount > 1 ? 's' : ''} to finish your plan.`,
+          )
+        }
         toast.success('Plan generated — opening trip')
         navigate({ to: '/planner/$tripId', params: { tripId } })
       } else {
@@ -70,6 +88,7 @@ export default function AIPlanner({ userId }: { userId: string }) {
       toast.error(err?.message || 'Failed to generate plan')
     } finally {
       setLoading(false)
+      setLoadingStage('idle')
     }
   }
 
@@ -162,6 +181,18 @@ export default function AIPlanner({ userId }: { userId: string }) {
                 {loading ? 'Generating…' : 'Generate Plan'}
               </Button>
             </div>
+
+            {loading && (
+              <div className="space-y-2" aria-live="polite" aria-busy="true">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>{LOADING_STAGE_LABELS[loadingStage]}</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+                </div>
+              </div>
+            )}
           </form>
         </Form>
       </CardContent>

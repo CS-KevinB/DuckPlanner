@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
@@ -273,6 +274,9 @@ export default function TripForm({
           <DialogTitle className="text-lg font-bold mb-4 text-left">
             {initial ? 'Edit Trip' : 'Create New Trip'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Create a new trip or edit trip details.
+          </DialogDescription>
           <Form {...form}>
             <form
               className="space-y-3 w-full"

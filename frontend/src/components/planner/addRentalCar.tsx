@@ -14,6 +14,7 @@ import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -205,6 +206,9 @@ export function AddRentalCarDialog({
           <DialogTitle>
             {isEditing ? 'Edit Rental Car' : 'Add Rental Car'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Add or edit a rental car for this trip.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>

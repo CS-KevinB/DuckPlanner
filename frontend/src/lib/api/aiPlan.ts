@@ -11,8 +11,19 @@ export async function createAIPlan(
   })
 
   if (!res.ok) {
-    const text = await res.text()
-    throw new Error(text || `Request failed with status ${res.status}`)
+    let message = `Request failed with status ${res.status}`
+    try {
+      const payload = await res.json()
+      if (typeof payload?.error === 'string' && payload.error.trim()) {
+        message = payload.error
+      }
+    } catch {
+      const text = await res.text()
+      if (text) {
+        message = text
+      }
+    }
+    throw new Error(message)
   }
 
   return res.json()

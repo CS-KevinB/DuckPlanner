@@ -1,3 +1,6 @@
+/**
+ * user-list.tsx - user list component
+ */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
@@ -6,6 +9,7 @@ type User = {
   name: string
 }
 
+// deleteUser - delete user
 async function deleteUser({ userId }: { userId: number }) {
   const response = await fetch(`/api/users/${userId}`, {
     body: JSON.stringify({ userId }),
@@ -16,6 +20,7 @@ async function deleteUser({ userId }: { userId: number }) {
   })
 }
 
+// UserList - user list component
 export function UserList() {
   const queryClient = useQueryClient()
   // const { data: users } = useQuery<User[], Error>({

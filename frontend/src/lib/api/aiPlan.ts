@@ -1,3 +1,8 @@
+/**
+ * aiPlan.ts - AI planner API
+ */
+
+// createAIPlan - create AI planner plan
 export async function createAIPlan(
   userId: string,
   userText: string,

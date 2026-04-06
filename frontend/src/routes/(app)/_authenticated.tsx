@@ -1,3 +1,6 @@
+/**
+ * authenticated.tsx - authenticated route
+ */
 import { AppSidebar } from '@/components/sidebar/sidebar'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
@@ -16,6 +19,7 @@ export const Route = createFileRoute('/(app)/_authenticated')({
   },
 })
 
+// RouteComponent - route component
 function RouteComponent() {
   return (
     <>

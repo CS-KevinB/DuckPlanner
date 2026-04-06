@@ -1,3 +1,6 @@
+/**
+ * addRentalCar.tsx - add rental car dialog
+ */
 import * as React from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
@@ -38,6 +41,7 @@ import {
   FormMessage,
 } from '../ui/form'
 
+// Hotel - hotel interface
 export interface Hotel {
   id?: string
   tripId: string
@@ -47,6 +51,7 @@ export interface Hotel {
   roomNumber?: string | null
 }
 
+// AddHotelDialogProps - props for the add hotel dialog
 interface AddHotelDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -64,12 +69,14 @@ const formSchema = z.object({
   roomNumber: z.string().optional(),
 })
 
+// clampToRange - clamp a date to a range
 function clampToRange(date: Date, start: Date, end: Date): Date {
   if (date < start) return new Date(start)
   if (date > end) return new Date(end)
   return date
 }
 
+// updateHotelFn - update a hotel
 async function updateHotelFn({
   hotelId,
   data,
@@ -85,6 +92,7 @@ async function updateHotelFn({
   return response.json()
 }
 
+// createHotelFn - create a hotel
 async function createHotelFn({ data }: { data: Hotel }) {
   const response = await fetch('/api/hotels', {
     method: 'POST',
@@ -94,6 +102,7 @@ async function createHotelFn({ data }: { data: Hotel }) {
   return response.json()
 }
 
+// AddHotelDialog - add hotel dialog
 export function AddHotelDialog({
   open,
   onOpenChange,
@@ -155,6 +164,7 @@ export function AddHotelDialog({
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     if (!data.checkIn) {
       toast.error('Check-in date is required')

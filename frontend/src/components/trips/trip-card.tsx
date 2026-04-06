@@ -1,3 +1,6 @@
+/**
+ * trip-card.tsx - trip card component
+ */
 import { Button } from '@/components/ui/button'
 import { MoreHorizontal, Trash } from 'lucide-react'
 import {
@@ -31,6 +34,7 @@ export interface Trip {
   image?: string
 }
 
+// deleteTrip - delete a trip
 async function deleteTrip({ tripId }: { tripId: string }) {
   const res = await fetch(`/api/trips/${tripId}`, { method: 'DELETE' })
   if (!res.ok) {
@@ -38,6 +42,7 @@ async function deleteTrip({ tripId }: { tripId: string }) {
   }
 }
 
+// TripCard - trip card component
 export default function TripCard({
   userId,
   trip,

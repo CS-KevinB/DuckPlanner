@@ -1,3 +1,6 @@
+/**
+ * calendar.tsx - calendar component
+ */
 'use client'
 
 import * as React from 'react'
@@ -11,6 +14,7 @@ import { DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
 
+// Calendar - calendar component
 function Calendar({
   className,
   classNames,
@@ -169,6 +173,7 @@ function Calendar({
   )
 }
 
+// CalendarDayButton - calendar day button component
 function CalendarDayButton({
   className,
   day,

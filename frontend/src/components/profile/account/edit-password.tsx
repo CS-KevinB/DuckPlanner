@@ -1,3 +1,6 @@
+/**
+ * edit-password.tsx - edit password
+ */
 import { useFormContext } from 'react-hook-form'
 import { Card, CardContent } from '../../ui/card'
 import {
@@ -9,6 +12,7 @@ import {
 } from '../../ui/form'
 import { Input } from '../../ui/input'
 
+// EditPassword - edit password
 export function EditPassword({ edit }: { edit: boolean }) {
   const { control } = useFormContext()
   return (

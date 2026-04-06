@@ -1,3 +1,6 @@
+/**
+ * sign-up.tsx - sign up page
+ */
 import { authClient } from '@/lib/auth-client'
 import z from 'zod'
 import {
@@ -37,6 +40,7 @@ const schema = z.object({
   name: z.string().min(1),
 })
 
+// SignUp - sign up page
 export function SignUp() {
   const navigate = useNavigate()
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO_IMAGE)
@@ -59,6 +63,7 @@ export function SignUp() {
     }
   }, [])
 
+  // addUser - add user
   async function addUser(data: z.infer<typeof schema>) {
     const { email, password, name } = data
     await authClient.signUp.email(
@@ -98,6 +103,7 @@ export function SignUp() {
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof schema>) {
     mutate(data)
   }

@@ -1,3 +1,6 @@
+/**
+ * aiPlan.ts - AI-powered trip planning
+ */
 import { Request, Response } from "express";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { osmGeocode, osmGeocodeThrottled } from "./geocode.js";
@@ -12,6 +15,7 @@ import {
 
 const MODEL = "gemini-flash-lite-latest";
 
+// convertToDate - convert a string to a Date
 function convertToDate(value: string): Date {
   const trimmed = value.trim();
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,6 +24,7 @@ function convertToDate(value: string): Date {
     : new Date(trimmed);
 }
 
+// toUTCDateKey - convert a Date to a string key
 function toUTCDateKey(value: Date): string {
   const y = value.getUTCFullYear();
   const m = String(value.getUTCMonth() + 1).padStart(2, "0");
@@ -27,6 +32,7 @@ function toUTCDateKey(value: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+// listTripDays - list all days in a trip range
 function listTripDays(startDate: Date, endDate: Date): Date[] {
   const days: Date[] = [];
   const current = new Date(
@@ -52,6 +58,7 @@ function listTripDays(startDate: Date, endDate: Date): Date[] {
   return days;
 }
 
+// dateKeyFromUnknown - convert a date-like value to a string key
 function dateKeyFromUnknown(value: unknown): string | null {
   if (!value || typeof value !== "string") return null;
   const parsed = new Date(value);
@@ -59,11 +66,13 @@ function dateKeyFromUnknown(value: unknown): string | null {
   return toUTCDateKey(parsed);
 }
 
+// parseOptionalNumber - parse a number-like value
 function parseOptionalNumber(value: unknown): number | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+// parseValidCoord - parse a number-like value as a coordinate
 function parseValidCoord(
   value: unknown,
   min: number,
@@ -74,6 +83,7 @@ function parseValidCoord(
   return n;
 }
 
+// parseAILatLng - parse a raw AI-generated lat/lng coordinate
 function parseAILatLng(raw: any): { lat: number; lng: number } | null {
   const lat = parseValidCoord(raw?.lat, -90, 90);
   const lng = parseValidCoord(raw?.lng, -180, 180);
@@ -82,12 +92,14 @@ function parseAILatLng(raw: any): { lat: number; lng: number } | null {
   return { lat, lng };
 }
 
+// parseOptionalDate - parse a date-like value
 function parseOptionalDate(value: unknown): Date | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = new Date(String(value));
   return isNaN(parsed.getTime()) ? null : parsed;
 }
 
+// haversineKm - calculate the distance between two points
 function haversineKm(
   lat1: number,
   lng1: number,
@@ -107,6 +119,7 @@ function haversineKm(
   return 6371 * c;
 }
 
+// isUnreasonableJump - check if two activities are too far apart
 function isUnreasonableJump(prev: Activity, next: Activity): boolean {
   if (
     prev.lat == null ||
@@ -132,6 +145,7 @@ function isUnreasonableJump(prev: Activity, next: Activity): boolean {
   return (distanceKm > 2000 && hours < 6) || speedKmh > 1000;
 }
 
+// isMealName - check if a name is a meal name
 function isMealName(name: string): boolean {
   const lower = name.toLowerCase();
   return (
@@ -141,6 +155,7 @@ function isMealName(name: string): boolean {
   );
 }
 
+// hasExplicitDowntimeRequest - check if the user text contains a request for downtime
 function hasExplicitDowntimeRequest(userText: string): boolean {
   const lower = userText.toLowerCase();
   return (
@@ -153,6 +168,7 @@ function hasExplicitDowntimeRequest(userText: string): boolean {
   );
 }
 
+// isoAtUtcHour - convert a date and time to an ISO string
 function isoAtUtcHour(day: Date, hour: number, minute = 0): string {
   return new Date(
     Date.UTC(
@@ -167,6 +183,7 @@ function isoAtUtcHour(day: Date, hour: number, minute = 0): string {
   ).toISOString();
 }
 
+// resolveFirstGeocodedPlace - resolve the first geocoded place in a list
 async function resolveFirstGeocodedPlace(
   candidates: string[],
 ): Promise<{ label: string; lat: number; lng: number } | null> {
@@ -185,10 +202,12 @@ async function resolveFirstGeocodedPlace(
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
+// cleanLocation - clean up a location string
 function cleanLocation(loc: string): string {
   return loc.replace(/\s*\(.*?\)/g, "").trim();
 }
 
+// sanitizeLocationText - sanitize a location string
 function sanitizeLocationText(value: unknown): string | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -204,6 +223,7 @@ function sanitizeLocationText(value: unknown): string | null {
   return cleanLocation(withoutCoordinates);
 }
 
+// fetchUnsplashTripImage - fetch an image from Unsplash
 async function fetchUnsplashTripImage(
   candidates: Array<string | null | undefined>,
 ): Promise<string | null> {
@@ -260,6 +280,7 @@ async function fetchUnsplashTripImage(
   }
 }
 
+// generatePlanFromText - generate a trip plan from a user text
 export async function generatePlanFromText(req: Request, res: Response) {
   const { userText, userId, startDate, endDate } = req.body;
 

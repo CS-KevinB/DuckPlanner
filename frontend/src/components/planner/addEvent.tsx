@@ -1,3 +1,6 @@
+/**
+ * addEvent.tsx - add event dropdown
+ */
 'use client'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +18,7 @@ interface Props {
   ) => void
 }
 
+// AddEventDropdown - add event dropdown
 export function AddEventDropdown({ onSelect }: Props) {
   return (
     <DropdownMenu>

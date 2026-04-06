@@ -1,3 +1,6 @@
+/**
+ * sidebar.tsx - sidebar component
+ */
 import {
   Sidebar,
   SidebarContent,
@@ -36,6 +39,7 @@ const items: AppSidebarProps[] = [
   },
 ]
 
+// AppSidebar - sidebar component
 export function AppSidebar() {
   const { toggleSidebar } = useSidebar()
   return (

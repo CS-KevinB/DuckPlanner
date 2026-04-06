@@ -1,3 +1,6 @@
+/**
+ * sign-up.tsx - sign up route
+ */
 import { SignUp } from '@/components/sign-up'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -5,6 +8,7 @@ export const Route = createFileRoute('/(auth)/sign-up')({
   component: RouteComponent,
 })
 
+// RouteComponent - route component
 function RouteComponent() {
   return (
     <div className="text-center w-full">

@@ -1,7 +1,11 @@
+/**
+ * log-out.tsx - log out button
+ */
 import { authClient } from '@/lib/auth-client'
 import { useNavigate } from '@tanstack/react-router'
 import { SidebarMenuButton } from '../ui/sidebar'
 
+// LogOut - log out button
 export function LogOut() {
   const navigate = useNavigate()
   async function handleLogOut() {

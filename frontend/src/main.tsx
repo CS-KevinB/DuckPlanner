@@ -1,3 +1,6 @@
+/**
+ * main.tsx - main entry point
+ */
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
@@ -32,6 +35,7 @@ function InnerApp() {
   return <RouterProvider router={router} context={{ auth }} />
 }
 
+// Render the app
 function App() {
   return (
     <AuthProvider>

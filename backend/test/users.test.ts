@@ -1,3 +1,6 @@
+/**
+ * users.test.ts - tests for users.ts
+ */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 import {
@@ -32,6 +35,7 @@ vi.mock("@vercel/blob", () => ({
   put: vi.fn(),
 }));
 
+// mockResponse - mock a response object
 function mockRes() {
   const res = {} as Response;
   res.status = vi.fn().mockReturnValue(res);

@@ -1,3 +1,6 @@
+/**
+ * hotel.test.ts - tests for hotel.ts
+ */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 import {
@@ -27,6 +30,7 @@ vi.mock("@prisma/client", () => ({
   }),
 }));
 
+// mockResponse - mock a response object
 function mockRes() {
   const res = {} as Response;
   res.status = vi.fn().mockReturnValue(res);

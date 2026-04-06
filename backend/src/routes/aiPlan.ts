@@ -1,3 +1,6 @@
+/**
+ * aiPlan.ts - AI-powered trip planning routes
+ */
 import { Router } from "express";
 import { generatePlanFromText } from "../controllers/aiPlan.js";
 

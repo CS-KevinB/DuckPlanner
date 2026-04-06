@@ -1,3 +1,6 @@
+/**
+ * account-settings.tsx - account settings
+ */
 import { Card, CardContent } from '@/components/ui/card'
 import {
   FormControl,
@@ -46,6 +49,7 @@ const roomTypes = [
 
 const transportationTypes = ['Flight', 'Train', 'Bus', 'Car', 'Walk']
 
+// BudgetPrefs - budget preferences
 interface BudgetPrefs {
   value: string
   label: string
@@ -57,6 +61,7 @@ const budgetTypes: BudgetPrefs[] = [
   { value: '4', label: 'Ultra-Luxury ($$$$)' },
 ]
 
+// TravelPreferences - travel preferences
 export function TravelPreferences({ edit }: { edit: boolean }) {
   const { control } = useFormContext()
   return (

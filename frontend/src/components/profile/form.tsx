@@ -1,3 +1,6 @@
+/**
+ * account.tsx - account page
+ */
 import { Preferences, User } from '@/lib/types'
 import { useState } from 'react'
 import { ProfileHeader } from './header'
@@ -40,6 +43,7 @@ const schema = z.object({
   }),
 })
 
+// updatePreferences - update preferences
 async function updatePreferences({
   userId,
   preferences,
@@ -56,6 +60,7 @@ async function updatePreferences({
   })
 }
 
+// updatePassword - update password
 async function updatePassword({
   currentPass,
   newPass,
@@ -75,6 +80,7 @@ async function updatePassword({
   })
 }
 
+// updateUserImage - update user image
 async function updateUserImage({
   userId,
   image,
@@ -90,12 +96,14 @@ async function updateUserImage({
   })
 }
 
+// updateUserName - update user name
 async function updateUserName({ name }: { name: string }) {
   await authClient.updateUser({
     name: name,
   })
 }
 
+// updateUserPhoneNumber - update user phone number
 async function updateUserPhoneNumber({
   userId,
   phoneNumber,
@@ -112,6 +120,7 @@ async function updateUserPhoneNumber({
   })
 }
 
+// updateUserLastName - update user last name
 async function updateUserLastName({
   userId,
   lastName,
@@ -128,6 +137,7 @@ async function updateUserLastName({
   })
 }
 
+// ProfileForm - profile form
 export function ProfileForm({ user }: { user: User }) {
   const [blob, setBlob] = useState<PutBlobResult | null>(null)
 
@@ -299,6 +309,7 @@ export function ProfileForm({ user }: { user: User }) {
       },
     },
   })
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof schema>) {
     const dirtyFields = form.formState.dirtyFields
     setEdit(false)

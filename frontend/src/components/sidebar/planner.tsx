@@ -1,6 +1,10 @@
+/**
+ * planner.tsx - planner link
+ */
 import { Link } from '@tanstack/react-router'
 import { MapPin } from 'lucide-react'
 
+// Planner - planner link
 export function Planner() {
   return (
     <Link to="/planner" rel="noreferrer" className="w-full">

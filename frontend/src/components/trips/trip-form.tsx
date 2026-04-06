@@ -1,3 +1,6 @@
+/**
+ * trip-form.tsx - trip form component
+ */
 import { useState } from 'react'
 import {
   Dialog,
@@ -39,6 +42,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getDateString } from '@/lib/utils'
 
+// DataSchema - trip data schema
 interface DataSchema {
   name: string
   startDate: string
@@ -50,6 +54,7 @@ interface DataSchema {
   imageFile?: File | undefined
 }
 
+// updateTrip - update a trip
 async function updateTrip({
   tripId,
   userId,
@@ -67,6 +72,7 @@ async function updateTrip({
   return res.json()
 }
 
+// createTrip - create a trip
 async function createTrip({
   userId,
   data,
@@ -82,6 +88,7 @@ async function createTrip({
   return res.json()
 }
 
+// postTripImage - post a trip image
 async function postTripImage({
   tripId,
   image,
@@ -94,6 +101,7 @@ async function postTripImage({
   await fetch(`/api/trips/${tripId}/image`, { body: form, method: 'POST' })
 }
 
+// TripForm - trip form component
 export default function TripForm({
   initial,
   userId,
@@ -206,6 +214,7 @@ export default function TripForm({
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     data.attendees = []
     tags.forEach((tag) => {

@@ -1,3 +1,6 @@
+/**
+ * eventPlan.tsx - event plan
+ */
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -11,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+// EditActivityPlan - edit activity plan
 export function EditActivityPlan() {
   return (
     <Card className="w-full max-w-[100%]">

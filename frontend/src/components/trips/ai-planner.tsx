@@ -1,3 +1,6 @@
+/**
+ * aiPlanner.tsx - AI planner component
+ */
 'use client'
 
 import { useState } from 'react'
@@ -37,6 +40,7 @@ const LOADING_STAGE_LABELS: Record<LoadingStage, string> = {
   finalizing: 'Finalizing and opening your trip…',
 }
 
+// toLocalYMD - convert a date to a local string in YYYY-MM-DD format
 function toLocalYMD(date: Date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -44,6 +48,7 @@ function toLocalYMD(date: Date) {
   return `${year}-${month}-${day}`
 }
 
+// AIPlanner - AI planner component
 export default function AIPlanner({ userId }: { userId: string }) {
   const form = useForm({
     defaultValues: { userText: '', startDate: '', endDate: '' },
@@ -54,6 +59,7 @@ export default function AIPlanner({ userId }: { userId: string }) {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const navigate = useNavigate()
 
+  // onSubmit - handle form submission
   async function onSubmit(values: any) {
     try {
       if (!values.startDate || !values.endDate) {

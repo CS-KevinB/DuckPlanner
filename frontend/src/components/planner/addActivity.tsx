@@ -1,3 +1,6 @@
+/**
+ * addActivity.tsx - add activity dialog
+ */
 import * as React from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
@@ -38,6 +41,7 @@ import {
   FormMessage,
 } from '../ui/form'
 
+// Activity - activity interface
 export interface Activity {
   id?: string
   tripId: string
@@ -50,6 +54,7 @@ export interface Activity {
   lng?: number | null
 }
 
+// AddActivityDialogProps - props for the add activity dialog
 interface AddActivityDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -68,12 +73,14 @@ const formSchema = z.object({
   notes: z.string(),
 })
 
+// clampToRange - clamp a date to a range
 function clampToRange(date: Date, start: Date, end: Date): Date {
   if (date < start) return new Date(start)
   if (date > end) return new Date(end)
   return date
 }
 
+// updateActivityFn - update an activity
 async function updateActivityFn({
   activityId,
   data,
@@ -89,6 +96,7 @@ async function updateActivityFn({
   return response.json()
 }
 
+// createActivityFn - create an activity
 async function createActivityFn({ data }: { data: Activity }) {
   const response = await fetch('/api/activities', {
     method: 'POST',
@@ -98,6 +106,7 @@ async function createActivityFn({ data }: { data: Activity }) {
   return response.json()
 }
 
+// AddActivityDialog - add activity dialog
 export function AddActivityDialog({
   open,
   onOpenChange,
@@ -168,6 +177,7 @@ export function AddActivityDialog({
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     if (!data.name || data.name.trim() === '') {
       toast.error('Name is required')

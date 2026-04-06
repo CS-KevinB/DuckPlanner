@@ -1,3 +1,6 @@
+/**
+ * activity.test.ts - tests for activity.ts
+ */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 import {
@@ -35,6 +38,7 @@ vi.mock("../src/controllers/geocode.js", () => ({
   osmGeocode: mockGeocode,
 }));
 
+// mockResponse - mock a response object
 function mockRes() {
   const res = {} as Response;
   res.status = vi.fn().mockReturnValue(res);

@@ -1,11 +1,16 @@
+/**
+ * utils.ts - utility functions
+ */
 import { clsx, type ClassValue } from 'clsx'
 import { format } from 'date-fns'
 import { twMerge } from 'tailwind-merge'
 
+// cn - class name helper
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// sleep - sleep helper
 export function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -18,6 +23,7 @@ export function getDateString(date: string) {
   return `${dateArray[1]}/${dateArray[2]}/${dateArray[0]}`
 }
 
+// formatDateTimeButton - format date time button
 export const formatDateTimeButton = (value: Date | null) => {
   if (!value) return 'Select date & time'
   return format(value, 'Pp')

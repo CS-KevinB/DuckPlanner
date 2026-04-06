@@ -1,3 +1,6 @@
+/**
+ * addEvent.tsx - add event dialog
+ */
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
 
@@ -26,6 +29,7 @@ import { useForm } from 'react-hook-form'
 import { useEffect, useState } from 'react'
 import { Form, FormField, FormItem, FormLabel } from '../ui/form'
 
+// Flight - flight interface
 export interface Flight {
   id?: string
   tripId: string
@@ -41,6 +45,7 @@ export interface Flight {
   arrivalLng?: number | null
 }
 
+// AddFlightDialogProps - props for the add flight dialog
 interface AddFlightDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -60,12 +65,14 @@ const formSchema = z.object({
   arrivalAirport: z.string(),
 })
 
+// clampToRange - clamp a date to a range
 function clampToRange(date: Date, start: Date, end: Date): Date {
   if (date < start) return new Date(start)
   if (date > end) return new Date(end)
   return date
 }
 
+// updateFlightFn - update a flight
 async function updateFlightFn({
   flightId,
   data,
@@ -81,6 +88,7 @@ async function updateFlightFn({
   return response.json()
 }
 
+// createFlightFn - create a flight
 async function createFlightFn({ data }: { data: Flight }) {
   const response = await fetch('/api/flights', {
     method: 'POST',
@@ -90,6 +98,7 @@ async function createFlightFn({ data }: { data: Flight }) {
   return response.json()
 }
 
+// AddFlightDialog - add flight dialog
 export function AddFlightDialog({
   open,
   onOpenChange,
@@ -157,6 +166,7 @@ export function AddFlightDialog({
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     if (!data.departureTime) {
       toast.error('Departure time is required')

@@ -1,3 +1,6 @@
+/**
+ * unsplash.ts - unsplash routes
+ */
 import { Router } from "express";
 import { getHeroImage } from "../controllers/unsplash.js";
 

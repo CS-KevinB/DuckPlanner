@@ -1,3 +1,6 @@
+/**
+ * trips.tsx - trips route
+ */
 import React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
@@ -7,6 +10,7 @@ export const Route = createFileRoute('/(app)/_authenticated/trips')({
   component: RouteComponent,
 })
 
+// RouteComponent - route component
 function RouteComponent() {
   const { data } = useSession()
   const user = data?.user

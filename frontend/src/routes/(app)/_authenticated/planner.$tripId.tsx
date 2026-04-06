@@ -1,3 +1,6 @@
+/**
+ * eventPlanner.tsx - event planner component
+ */
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { useState } from 'react'
@@ -36,6 +39,7 @@ import {
   Rideshare,
 } from '@/components/planner/addRideshare'
 
+// Trip - trip interface
 interface Trip {
   id: string
   name: string
@@ -45,6 +49,7 @@ interface Trip {
   notes?: string
 }
 
+// PlannerEvent - planner event interface
 interface PlannerEvent {
   id: string
   type: 'flight' | 'hotel' | 'activity' | 'event' | 'rental' | 'rideshare'
@@ -58,6 +63,7 @@ export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
   component: PlannerPage,
 })
 
+// PlannerPage - planner page component
 function PlannerPage() {
   const { tripId } = useParams({
     from: '/(app)/_authenticated/planner/$tripId',
@@ -916,11 +922,13 @@ function PlannerPage() {
 
 /* ---------- helpers ---------- */
 
+// parseLocalDate - parse a date string in local format
 function parseLocalDate(dateStr: string): Date {
   const [year, month, day] = dateStr.split('T')[0].split('-').map(Number)
   return new Date(year, month - 1, day)
 }
 
+// getDateRange - get a range of dates
 function getDateRange(start: string, end: string) {
   const arr: Date[] = []
   let cur = parseLocalDate(start)
@@ -932,6 +940,7 @@ function getDateRange(start: string, end: string) {
   return arr
 }
 
+// sameDay - check if two dates are on the same day
 function sameDay(a: string, b: Date) {
   const d1 = new Date(a)
   return (
@@ -941,6 +950,7 @@ function sameDay(a: string, b: Date) {
   )
 }
 
+// formatDateKey - format a date key
 function formatDateKey(d: Date) {
   const year = d.getFullYear()
   const month = String(d.getMonth() + 1).padStart(2, '0')
@@ -948,6 +958,7 @@ function formatDateKey(d: Date) {
   return `${year}-${month}-${day}`
 }
 
+// formatReadableDate - format a date for display
 function formatReadableDate(d: string | Date) {
   const date = typeof d === 'string' ? parseLocalDate(d) : d
   return date.toLocaleDateString('en-US', {
@@ -958,6 +969,7 @@ function formatReadableDate(d: string | Date) {
   })
 }
 
+// formatTime - format a time for display
 function formatTime(t: string) {
   return new Date(t).toLocaleTimeString([], {
     hour: 'numeric',
@@ -965,6 +977,7 @@ function formatTime(t: string) {
   })
 }
 
+// formatFullDateTime - format a date and time for display
 function formatFullDateTime(t: string) {
   return new Date(t).toLocaleString('en-US', {
     month: 'short',
@@ -975,11 +988,13 @@ function formatFullDateTime(t: string) {
   })
 }
 
+// isNumericText - check if a string is numeric
 function isNumericText(value: string) {
   const trimmed = value.trim()
   return trimmed.length > 0 && Number.isFinite(Number(trimmed))
 }
 
+// isCoordinatePairText - check if a string is a coordinate pair
 function isCoordinatePairText(value: string) {
   const pieces = value.split(',')
   return (
@@ -987,6 +1002,7 @@ function isCoordinatePairText(value: string) {
   )
 }
 
+// removeInlineCoordinatePair - remove a coordinate pair from a string
 function removeInlineCoordinatePair(value: string, startIndex: number) {
   let index = startIndex
 
@@ -1031,6 +1047,7 @@ function removeInlineCoordinatePair(value: string, startIndex: number) {
   }
 }
 
+// formatDisplayLocation - format a location for display
 function formatDisplayLocation(value?: string | null) {
   const raw = String(value ?? '').trim()
   if (!raw) return ''
@@ -1073,6 +1090,7 @@ function formatDisplayLocation(value?: string | null) {
   return withoutCoordinates || 'Location unavailable'
 }
 
+// eventsFromFlight - events from a flight
 function eventsFromFlight(flight: Flight): PlannerEvent[] {
   const events: PlannerEvent[] = [
     {
@@ -1099,6 +1117,7 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
   return events
 }
 
+// eventsFromHotel - events from a hotel
 function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
   return [
     {
@@ -1120,6 +1139,7 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
   ]
 }
 
+// eventsFromActivity - events from an activity
 function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
   return [
     {
@@ -1145,6 +1165,7 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
   ]
 }
 
+// eventsFromRentalCar - events from a rental car
 function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
   return [
     {
@@ -1164,6 +1185,7 @@ function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
   ]
 }
 
+// eventsFromRideshare - events from a rideshare
 function eventsFromRideshare(rideshare: Rideshare): PlannerEvent[] {
   return [
     {
@@ -1176,6 +1198,7 @@ function eventsFromRideshare(rideshare: Rideshare): PlannerEvent[] {
   ]
 }
 
+// sortEvents - sort events by time
 function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {
   return [...evts].sort(
     (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),

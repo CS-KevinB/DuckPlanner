@@ -1,6 +1,10 @@
+/**
+ * profile.tsx - profile link
+ */
 import { Link } from '@tanstack/react-router'
 import { UserRound } from 'lucide-react'
 
+// Profile - profile link
 export function Profile() {
   return (
     <Link to="/profile" rel="noreferrer" className="w-full">

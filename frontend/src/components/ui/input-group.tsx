@@ -1,3 +1,6 @@
+/**
+ * input.tsx - input component
+ */
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 
@@ -6,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
+// InputGroup - input group component
 function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -55,6 +59,7 @@ const inputGroupAddonVariants = cva(
   },
 )
 
+// InputGroupAddon - input group addon component
 function InputGroupAddon({
   className,
   align = 'inline-start',
@@ -95,6 +100,7 @@ const inputGroupButtonVariants = cva(
   },
 )
 
+// InputGroupButton - input group button component
 function InputGroupButton({
   className,
   type = 'button',
@@ -114,6 +120,7 @@ function InputGroupButton({
   )
 }
 
+// InputGroupText - input group text component
 function InputGroupText({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span
@@ -126,6 +133,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<'span'>) {
   )
 }
 
+// InputGroupInput - input group input component
 function InputGroupInput({
   className,
   ...props
@@ -142,6 +150,7 @@ function InputGroupInput({
   )
 }
 
+// InputGroupTextarea - input group textarea component
 function InputGroupTextarea({
   className,
   ...props

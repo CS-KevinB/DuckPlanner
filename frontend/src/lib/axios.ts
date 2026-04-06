@@ -1,3 +1,6 @@
+/**
+ * axios.ts - axios configuration
+ */
 import axios from 'axios'
 
 // Configure axios base URL from Vite environment variable.

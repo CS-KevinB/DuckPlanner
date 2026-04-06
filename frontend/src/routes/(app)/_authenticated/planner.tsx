@@ -1,3 +1,6 @@
+/**
+ * eventPlanner.tsx - event planner component
+ */
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { Outlet } from '@tanstack/react-router'
@@ -14,6 +17,7 @@ export const Route = createFileRoute('/(app)/_authenticated/planner')({
   component: PlannerPage,
 })
 
+// Trip - trip interface
 interface Trip {
   id: string
   name: string
@@ -23,6 +27,7 @@ interface Trip {
   image?: string
 }
 
+// PlannerPage - planner page component
 function PlannerPage() {
   const { data } = useSession()
   const user = data?.user

@@ -1,3 +1,6 @@
+/**
+ * map.tsx - map component
+ */
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -32,6 +35,7 @@ const TYPE_LABEL: Record<PinType, string> = {
   rideshare: 'Rideshares',
 }
 
+// makePinIcon - make a pin icon
 function makePinIcon(color: string, size = 28, centerText?: string) {
   const h = Math.round(size * 1.28)
   const r = Math.round(size * 0.18)
@@ -86,6 +90,7 @@ const ICONS: Record<PinType, L.DivIcon> = {
   rideshare: makePinIcon(TYPE_COLOR.rideshare),
 }
 
+// Map - map component
 export default function Map({ pins }: { pins: MapPin[] }) {
   const mapRef = useRef<L.Map | null>(null)
   const layerRef = useRef<L.LayerGroup | null>(null)

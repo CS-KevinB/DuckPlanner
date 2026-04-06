@@ -1,3 +1,6 @@
+/**
+ * rentalCar.test.ts - tests for rentalCar.ts
+ */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 import {

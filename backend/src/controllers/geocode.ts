@@ -1,3 +1,10 @@
+/**
+ * geocode.ts - geocoding utilities
+ * @param query
+ * @returns
+ */
+
+// osmGeocode - geocode a location using OpenStreetMap Nominatim
 export async function osmGeocode(
   query: string,
 ): Promise<{ lat: number; lng: number } | null> {
@@ -31,6 +38,7 @@ type GeocodeTask = {
 const geocodeQueue: GeocodeTask[] = [];
 let drainRunning = false;
 
+// drainGeocodeQueue - drain the geocode queue
 async function drainGeocodeQueue(): Promise<void> {
   if (drainRunning) return;
   drainRunning = true;
@@ -48,6 +56,7 @@ async function drainGeocodeQueue(): Promise<void> {
   drainRunning = false;
 }
 
+// osmGeocodeThrottled - throttled geocoder
 export function osmGeocodeThrottled(
   query: string,
 ): Promise<{ lat: number; lng: number } | null> {

@@ -1,3 +1,6 @@
+/**
+ * addNote.tsx - add note dialog
+ */
 import * as React from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
@@ -49,6 +52,7 @@ export interface RentalCar {
   notes?: string | null
 }
 
+// AddRentalCarDialogProps - props for the add rental car dialog
 interface AddRentalCarDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -66,12 +70,14 @@ const formSchema = z.object({
   notes: z.string(),
 })
 
+// clampToRange - clamp a date to a range
 function clampToRange(date: Date, start: Date, end: Date): Date {
   if (date < start) return new Date(start)
   if (date > end) return new Date(end)
   return date
 }
 
+// updateRentalCarFn - update a rental car
 async function updateRentalCarFn({
   rentalCarId,
   data,
@@ -87,6 +93,7 @@ async function updateRentalCarFn({
   return response.json()
 }
 
+// createRentalCarFn - create a rental car
 async function createRentalCarFn({ data }: { data: RentalCar }) {
   const response = await fetch('/api/rentalCars', {
     method: 'POST',
@@ -96,6 +103,7 @@ async function createRentalCarFn({ data }: { data: RentalCar }) {
   return response.json()
 }
 
+// AddRentalCarDialog - add rental car dialog
 export function AddRentalCarDialog({
   open,
   onOpenChange,
@@ -165,6 +173,7 @@ export function AddRentalCarDialog({
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     if (!data.name || data.name.trim() === '') {
       toast.error('Name is required')

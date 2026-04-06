@@ -1,7 +1,11 @@
+/**
+ * unsplash.ts - Unsplash image fetching
+ */
 import { Request, Response } from "express";
 
 const DEFAULT_QUERY = "travel planning map journey";
 
+// getHeroImage - fetch a random Unsplash image
 export async function getHeroImage(req: Request, res: Response) {
   const accessKey = process.env.UNSPLASH_ACCESS_KEY;
   if (!accessKey) {

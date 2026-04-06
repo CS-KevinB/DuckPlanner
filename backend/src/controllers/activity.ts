@@ -1,9 +1,13 @@
+/**
+ * activity.ts - CRUD operations for activities
+ */
 import type { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { osmGeocode } from "./geocode.js";
 
 const prisma = new PrismaClient();
 
+// testGeocode - test the geocoder
 export async function testGeocode(req: Request, res: Response) {
   try {
     const q = String(req.query.q ?? "").trim();
@@ -17,6 +21,7 @@ export async function testGeocode(req: Request, res: Response) {
   }
 }
 
+// getActivitiesByTrip - get activities for a trip
 export async function getActivitiesByTrip(req: Request, res: Response) {
   try {
     const tripId = String(req.params.tripId ?? "").trim();
@@ -33,6 +38,8 @@ export async function getActivitiesByTrip(req: Request, res: Response) {
     return res.status(500).json({ error: "Failed to fetch activities" });
   }
 }
+
+// deleteActivity - delete an activity
 export async function deleteActivity(req: Request, res: Response) {
   try {
     const id = String(req.params.id ?? "").trim();
@@ -45,6 +52,8 @@ export async function deleteActivity(req: Request, res: Response) {
     return res.status(500).json({ error: "Failed to delete activity" });
   }
 }
+
+// createActivity - create a new activity
 export async function createActivity(req: Request, res: Response) {
   try {
     // Support both styles: params or body
@@ -107,6 +116,7 @@ export async function createActivity(req: Request, res: Response) {
   }
 }
 
+// editActivity - edit an existing activity
 export async function editActivity(req: Request, res: Response) {
   try {
     const activityId = req.params.activityId;

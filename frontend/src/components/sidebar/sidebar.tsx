@@ -40,7 +40,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <span className="flex items-center font-semibold text-primary-foreground px-2 text-xl">
           <img
-            src={'/public/blue-duck.png'}
+            src={'/blue-duck.png'}
             alt="Duck Planner Logo"
             className="w-5 h-5 inline-block mr-2"
           />

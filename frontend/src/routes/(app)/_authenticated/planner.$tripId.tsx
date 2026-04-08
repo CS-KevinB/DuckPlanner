@@ -547,6 +547,7 @@ function PlannerPage() {
                               expandedEvent === ev.id ? null : ev.id,
                             )
                           }
+                          data-testid="event-card-trigger"
                           className="text-gray-500 hover:text-gray-700"
                         >
                           <ChevronRight

@@ -20,6 +20,7 @@ export function LogOut() {
   return (
     <SidebarMenuButton
       onClick={() => handleLogOut()}
+      data-testid="log-out-button"
       className="cursor-pointer text-primary-foreground transition-all duration-200"
     >
       <div className="flex justify-start text-left  p-0 gap-2 text-primary-foreground items-center px-2">

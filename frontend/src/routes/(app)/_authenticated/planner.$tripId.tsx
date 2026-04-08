@@ -1150,18 +1150,6 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
       location: activity.location ?? undefined,
       details: activity,
     },
-    ...(activity.endTime
-      ? [
-          {
-            id: `${activity.id}-end`,
-            type: 'activity' as const,
-            title: `${activity.name} (End)`,
-            time: activity.endTime,
-            location: activity.location ?? undefined,
-            details: activity,
-          },
-        ]
-      : []),
   ]
 }
 

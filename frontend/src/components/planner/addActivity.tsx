@@ -168,11 +168,11 @@ export function AddActivityDialog({
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
+    values: {
       name: editingActivity?.name ?? '',
       location: editingActivity?.location ?? '',
-      startTime: '',
-      endTime: '',
+      startTime: editingActivity?.startTime ?? '',
+      endTime: editingActivity?.endTime ?? '',
       notes: editingActivity?.notes ?? '',
     },
   })

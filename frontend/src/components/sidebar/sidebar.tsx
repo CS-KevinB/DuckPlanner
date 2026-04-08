@@ -38,10 +38,15 @@ export function AppSidebar() {
   return (
     <Sidebar side="left">
       <SidebarHeader>
-        <span className="font-semibold text-primary-foreground items-center px-2 text-xl">
+        <span className="flex items-center font-semibold text-primary-foreground px-2 text-xl">
+          <img
+            src={'/public/blue-duck.png'}
+            alt="Duck Planner Logo"
+            className="w-5 h-5 inline-block mr-2"
+          />
           Duck Planner
         </span>
-        <Separator className="bg-border/40" />
+        <Separator className="bg-sidebar-accent" />
       </SidebarHeader>
       <SidebarContent>
         {/* Mobile */}

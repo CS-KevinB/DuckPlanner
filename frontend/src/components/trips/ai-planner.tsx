@@ -103,7 +103,7 @@ export default function AIPlanner({ userId }: { userId: string }) {
     <Card className="w-full max-w-xl">
       <CardHeader className="flex items-center gap-2">
         <Sparkles className="w-10 h-6 text-current" aria-hidden />
-        <CardTitle>AI Trip Generator</CardTitle>
+        <CardTitle>Trip Generator</CardTitle>
       </CardHeader>
       <CardContent>
         <Form {...form}>

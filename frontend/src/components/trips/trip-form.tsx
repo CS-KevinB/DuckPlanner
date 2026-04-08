@@ -69,6 +69,7 @@ async function updateTrip({
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...data, userId }),
   })
+  if (!res.ok) throw new Error('Failed to update trip')
   return res.json()
 }
 

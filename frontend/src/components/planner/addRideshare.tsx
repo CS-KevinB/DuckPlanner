@@ -1,3 +1,6 @@
+/**
+ * addNote.tsx - add note dialog
+ */
 import * as React from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
@@ -14,6 +17,7 @@ import { Calendar } from '@/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -39,6 +43,7 @@ import {
   FormMessage,
 } from '../ui/form'
 
+// Rideshare - rideshare interface
 export interface Rideshare {
   id?: string
   tripId: string
@@ -53,6 +58,7 @@ export interface Rideshare {
   dropoffLng?: number | null
 }
 
+// AddRideshareDialogProps - props for the add rideshare dialog
 interface AddRideshareDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -71,12 +77,14 @@ const formSchema = z.object({
   notes: z.string(),
 })
 
+// clampToRange - clamp a date to a range
 function clampToRange(date: Date, start: Date, end: Date): Date {
   if (date < start) return new Date(start)
   if (date > end) return new Date(end)
   return date
 }
 
+// updateRideshareFn - update a rideshare
 async function updateRideshareFn({
   rideshareId,
   data,
@@ -92,6 +100,7 @@ async function updateRideshareFn({
   return response.json()
 }
 
+// createRideshareFn - create a rideshare
 async function createRideshareFn({ data }: { data: Rideshare }) {
   const response = await fetch('/api/rideshare', {
     method: 'POST',
@@ -101,6 +110,7 @@ async function createRideshareFn({ data }: { data: Rideshare }) {
   return response.json()
 }
 
+// AddRideshareDialog - add rideshare dialog
 export function AddRideshareDialog({
   open,
   onOpenChange,
@@ -162,8 +172,7 @@ export function AddRideshareDialog({
     },
   })
 
-  console.log(form.formState.errors)
-
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     if (editingRideshare && editingRideshare.id) {
       updateRideshare({
@@ -182,6 +191,9 @@ export function AddRideshareDialog({
           <DialogTitle>
             {isEditing ? 'Edit Rideshare' : 'Add Rideshare'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Add or edit a rideshare for this trip.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>

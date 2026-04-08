@@ -1,9 +1,13 @@
+/**
+ * delete-user.tsx - delete user
+ */
 import { authClient } from '@/lib/auth-client'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
 import { useNavigate } from '@tanstack/react-router'
 
+// DeleteUser - delete user
 export function DeleteUser() {
   const navigate = useNavigate()
   async function deleteUser() {

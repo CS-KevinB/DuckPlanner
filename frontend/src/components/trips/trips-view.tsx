@@ -1,3 +1,6 @@
+/**
+ * trips-view.tsx - trips view component
+ */
 import { useSession } from '@/lib/auth-client'
 import TripCard, { Trip as TripType } from './trip-card'
 import TripForm from './trip-form'
@@ -5,6 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ScrollArea } from '../ui/scroll-area'
 import AIPlanner from './ai-planner'
 
+// TripsView - trips view component
 export default function TripsView({ userId }: { userId: string }) {
   const { data } = useSession()
   const user = data?.user

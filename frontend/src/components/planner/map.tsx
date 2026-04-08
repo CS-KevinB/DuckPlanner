@@ -1,3 +1,6 @@
+/**
+ * map.tsx - map component
+ */
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -15,12 +18,12 @@ type MapPin = {
 }
 
 const TYPE_COLOR: Record<PinType, string> = {
-  activity: '#06394b',
-  hotel: '#06394b',
+  activity: '#a47ed9',
+  hotel: '#7ed984',
   rental: '#06394b',
-  flight: '#06394b',
-  trip: '#06394b',
-  rideshare: '#06394b',
+  flight: '#38bdf8',
+  trip: '#1e3a8a',
+  rideshare: '#d97e96',
 }
 
 const TYPE_LABEL: Record<PinType, string> = {
@@ -32,6 +35,7 @@ const TYPE_LABEL: Record<PinType, string> = {
   rideshare: 'Rideshares',
 }
 
+// makePinIcon - make a pin icon
 function makePinIcon(color: string, size = 28, centerText?: string) {
   const h = Math.round(size * 1.28)
   const r = Math.round(size * 0.18)
@@ -82,14 +86,24 @@ const ICONS: Record<PinType, L.DivIcon> = {
   hotel: makePinIcon(TYPE_COLOR.hotel),
   rental: makePinIcon(TYPE_COLOR.rental),
   flight: FLIGHT_ICON,
-  trip: makePinIcon('#6a6295'),
+  trip: makePinIcon(TYPE_COLOR.trip),
   rideshare: makePinIcon(TYPE_COLOR.rideshare),
 }
 
-export default function Map({ pins }: { pins: MapPin[] }) {
+// Map - map component
+export default function Map({
+  pins,
+  selectedPinId,
+  onPinClick,
+}: {
+  pins: MapPin[]
+  selectedPinId?: string | null
+  onPinClick?: (pinId: string) => void
+}) {
   const mapRef = useRef<L.Map | null>(null)
   const layerRef = useRef<L.LayerGroup | null>(null)
   const pathLayerRef = useRef<L.LayerGroup | null>(null)
+  const markersRef = useRef<Record<string, L.Marker>>({})
 
   const allTypes: PinType[] = [
     'activity',
@@ -145,9 +159,14 @@ export default function Map({ pins }: { pins: MapPin[] }) {
       (p) => p.lat != null && p.lng != null && visible[p.type],
     )
 
+    const newMarkers: Record<string, L.Marker> = {}
     visiblePins.forEach((p) => {
-      L.marker([p.lat!, p.lng!], { icon: ICONS[p.type] })
+      const marker = L.marker([p.lat!, p.lng!], { icon: ICONS[p.type] })
         .addTo(layer)
+        .bindTooltip(p.name, {
+          direction: 'top',
+          offset: [0, -(ICONS[p.type].options.iconSize as [number, number])[1]],
+        })
         .bindPopup(
           `<b style="color:${TYPE_COLOR[p.type]}">${p.name}</b>${
             p.location
@@ -155,7 +174,14 @@ export default function Map({ pins }: { pins: MapPin[] }) {
               : ''
           }`,
         )
+      if (p.id) {
+        newMarkers[p.id] = marker
+        if (onPinClick) {
+          marker.on('click', () => onPinClick(p.id!))
+        }
+      }
     })
+    markersRef.current = newMarkers
 
     if (visiblePins.length === 1) {
       map.setView([visiblePins[0].lat!, visiblePins[0].lng!], 10)
@@ -168,6 +194,16 @@ export default function Map({ pins }: { pins: MapPin[] }) {
       )
     }
   }, [pins, visible])
+
+  // Open popup for selected pin
+  useEffect(() => {
+    if (!selectedPinId || !mapRef.current) return
+    const marker = markersRef.current[selectedPinId]
+    if (marker) {
+      mapRef.current.panTo(marker.getLatLng())
+      marker.openPopup()
+    }
+  }, [selectedPinId])
 
   // Route drawing
   useEffect(() => {

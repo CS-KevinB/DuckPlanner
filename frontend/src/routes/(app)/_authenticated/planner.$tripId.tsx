@@ -1,3 +1,6 @@
+/**
+ * eventPlanner.tsx - event planner component
+ */
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth-client'
 import { useState } from 'react'
@@ -36,14 +39,17 @@ import {
   Rideshare,
 } from '@/components/planner/addRideshare'
 
+// Trip - trip interface
 interface Trip {
   id: string
   name: string
   startDate: string
   endDate: string
   image?: string
+  notes?: string
 }
 
+// PlannerEvent - planner event interface
 interface PlannerEvent {
   id: string
   type: 'flight' | 'hotel' | 'activity' | 'event' | 'rental' | 'rideshare'
@@ -57,6 +63,7 @@ export const Route = createFileRoute('/(app)/_authenticated/planner/$tripId')({
   component: PlannerPage,
 })
 
+// PlannerPage - planner page component
 function PlannerPage() {
   const { tripId } = useParams({
     from: '/(app)/_authenticated/planner/$tripId',
@@ -67,6 +74,10 @@ function PlannerPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
+  const [selectedPinId, setSelectedPinId] = useState<string | null>(null)
+  const [highlightedEventId, setHighlightedEventId] = useState<string | null>(
+    null,
+  )
   const [openForm, setOpenForm] = useState<
     'none' | 'event' | 'flight' | 'hotel' | 'activity' | 'rental' | 'rideshare'
   >('none')
@@ -288,6 +299,18 @@ function PlannerPage() {
     setOpenForm('rideshare')
   }
 
+  // ------------------- Pin click handler -------------------
+
+  const handlePinClick = (pinId: string) => {
+    const event = events.find((ev) => getPinIdForEvent(ev) === pinId)
+    if (!event) return
+    setHighlightedEventId(event.id)
+    document
+      .getElementById(`event-${event.id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setTimeout(() => setHighlightedEventId(null), 2000)
+  }
+
   // ------------------- Map pins -------------------
 
   const st: any = selectedTrip
@@ -381,6 +404,21 @@ function PlannerPage() {
           })
         return pins
       }
+      if (ev.type === 'hotel') {
+        const h = ev.details as any
+        if (h?.lat == null || h?.lng == null) return []
+        return [
+          {
+            id: h.id,
+            name: `Hotel – ${h.address}`,
+            type: 'hotel' as const,
+            location: h.address ?? null,
+            lat: h.lat,
+            lng: h.lng,
+            time: h.checkIn ?? ev.time,
+          },
+        ]
+      }
       return []
     })
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
@@ -395,8 +433,6 @@ function PlannerPage() {
     )
   }
 
-  console.log('startDate raw:', selectedTrip.startDate)
-  console.log('endDate raw:', selectedTrip.endDate)
   const daysBetween = getDateRange(selectedTrip.startDate, selectedTrip.endDate)
   const eventsByDay: Record<string, PlannerEvent[]> = {}
   daysBetween.forEach((day) => {
@@ -423,8 +459,8 @@ function PlannerPage() {
 
   return (
     <div className="lg:p-6 lg:flex lg:gap-6 py-8 px-3">
-      <div className="lg:flex-1 lg:space-y-6 flex flex-col gap-6 mb-6">
-        <div className="flex flex-col gap-3 sm:flex-row justify-between items-start mb-4">
+      <div className="lg:flex-1 lg:space-y-6 flex flex-col gap-4 mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row justify-between items-start">
           <div>
             <h1 className="text-xl font-semibold">{selectedTrip.name}</h1>
             <p>
@@ -452,6 +488,9 @@ function PlannerPage() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+        <div className="flex flex-col text-muted-foreground/60">
+          <span>{selectedTrip.notes}</span>
         </div>
 
         {daysBetween.map((day) => {
@@ -497,7 +536,9 @@ function PlannerPage() {
                   return (
                     <div
                       key={ev.id}
-                      className={`p-4 border rounded-lg transition-colors ${cardColorClasses}`}
+                      id={`event-${ev.id}`}
+                      className={`p-4 border rounded-lg transition-colors cursor-pointer ${cardColorClasses} ${highlightedEventId === ev.id ? 'ring-2 ring-inset ring-gray-700' : ''}`}
+                      onClick={() => setSelectedPinId(getPinIdForEvent(ev))}
                     >
                       <div className="flex items-center gap-3">
                         <button
@@ -521,7 +562,9 @@ function PlannerPage() {
                           </p>
                           <p className="text-sm text-gray-600">
                             {formatTime(ev.time)}
-                            {!isHotel && ev.location ? ` • ${ev.location}` : ''}
+                            {!isHotel && ev.location
+                              ? ` • ${formatDisplayLocation(ev.location)}`
+                              : ''}
                           </p>
                         </div>
 
@@ -677,7 +720,7 @@ function PlannerPage() {
                           )}
                           {ev.type === 'hotel' && 'address' in ev.details && (
                             <>
-                              <p>{ev.details.address}</p>
+                              <p>{formatDisplayLocation(ev.details.address)}</p>
                               {'roomNumber' in ev.details &&
                                 ev.details.roomNumber && (
                                   <p>
@@ -699,7 +742,7 @@ function PlannerPage() {
                                     <span className="font-medium">
                                       Location:
                                     </span>{' '}
-                                    {ev.details.location}
+                                    {formatDisplayLocation(ev.details.location)}
                                   </p>
                                 )}
                               {'startTime' in ev.details &&
@@ -778,7 +821,9 @@ function PlannerPage() {
                                       <span className="font-medium">
                                         Pickup:
                                       </span>{' '}
-                                      {ev.details.pickupLocation}
+                                      {formatDisplayLocation(
+                                        ev.details.pickupLocation,
+                                      )}
                                     </p>
                                   )}
                                 {'dropoffLocation' in ev.details &&
@@ -787,7 +832,9 @@ function PlannerPage() {
                                       <span className="font-medium">
                                         Drop-off:
                                       </span>{' '}
-                                      {ev.details.dropoffLocation}
+                                      {formatDisplayLocation(
+                                        ev.details.dropoffLocation,
+                                      )}
                                     </p>
                                   )}
                                 {'notes' in ev.details && ev.details.notes && (
@@ -886,7 +933,11 @@ function PlannerPage() {
 
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
-          <Map pins={[...tripPin, ...mapPins]} />
+          <Map
+            pins={[...tripPin, ...mapPins]}
+            selectedPinId={selectedPinId}
+            onPinClick={handlePinClick}
+          />
         </div>
       </div>
     </div>
@@ -895,11 +946,13 @@ function PlannerPage() {
 
 /* ---------- helpers ---------- */
 
+// parseLocalDate - parse a date string in local format
 function parseLocalDate(dateStr: string): Date {
   const [year, month, day] = dateStr.split('T')[0].split('-').map(Number)
   return new Date(year, month - 1, day)
 }
 
+// getDateRange - get a range of dates
 function getDateRange(start: string, end: string) {
   const arr: Date[] = []
   let cur = parseLocalDate(start)
@@ -911,6 +964,7 @@ function getDateRange(start: string, end: string) {
   return arr
 }
 
+// sameDay - check if two dates are on the same day
 function sameDay(a: string, b: Date) {
   const d1 = new Date(a)
   return (
@@ -920,6 +974,7 @@ function sameDay(a: string, b: Date) {
   )
 }
 
+// formatDateKey - format a date key
 function formatDateKey(d: Date) {
   const year = d.getFullYear()
   const month = String(d.getMonth() + 1).padStart(2, '0')
@@ -927,6 +982,7 @@ function formatDateKey(d: Date) {
   return `${year}-${month}-${day}`
 }
 
+// formatReadableDate - format a date for display
 function formatReadableDate(d: string | Date) {
   const date = typeof d === 'string' ? parseLocalDate(d) : d
   return date.toLocaleDateString('en-US', {
@@ -937,6 +993,7 @@ function formatReadableDate(d: string | Date) {
   })
 }
 
+// formatTime - format a time for display
 function formatTime(t: string) {
   return new Date(t).toLocaleTimeString([], {
     hour: 'numeric',
@@ -944,6 +1001,7 @@ function formatTime(t: string) {
   })
 }
 
+// formatFullDateTime - format a date and time for display
 function formatFullDateTime(t: string) {
   return new Date(t).toLocaleString('en-US', {
     month: 'short',
@@ -954,6 +1012,109 @@ function formatFullDateTime(t: string) {
   })
 }
 
+// isNumericText - check if a string is numeric
+function isNumericText(value: string) {
+  const trimmed = value.trim()
+  return trimmed.length > 0 && Number.isFinite(Number(trimmed))
+}
+
+// isCoordinatePairText - check if a string is a coordinate pair
+function isCoordinatePairText(value: string) {
+  const pieces = value.split(',')
+  return (
+    pieces.length === 2 && isNumericText(pieces[0]) && isNumericText(pieces[1])
+  )
+}
+
+// removeInlineCoordinatePair - remove a coordinate pair from a string
+function removeInlineCoordinatePair(value: string, startIndex: number) {
+  let index = startIndex
+
+  while (index < value.length && '0123456789+-'.includes(value[index])) {
+    index += 1
+  }
+
+  const firstPart = value.slice(startIndex, index)
+  if (!isNumericText(firstPart)) {
+    return null
+  }
+
+  let commaIndex = index
+  while (commaIndex < value.length && value[commaIndex] === ' ') {
+    commaIndex += 1
+  }
+
+  if (commaIndex >= value.length || value[commaIndex] !== ',') {
+    return null
+  }
+
+  commaIndex += 1
+  while (commaIndex < value.length && value[commaIndex] === ' ') {
+    commaIndex += 1
+  }
+
+  const secondStart = commaIndex
+  while (
+    commaIndex < value.length &&
+    '0123456789+-'.includes(value[commaIndex])
+  ) {
+    commaIndex += 1
+  }
+
+  const secondPart = value.slice(secondStart, commaIndex)
+  if (!isNumericText(secondPart)) {
+    return null
+  }
+
+  return {
+    endIndex: commaIndex,
+  }
+}
+
+// formatDisplayLocation - format a location for display
+function formatDisplayLocation(value?: string | null) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return ''
+
+  let withoutCoordinates = ''
+  let index = 0
+
+  while (index < raw.length) {
+    if (raw[index] === '(') {
+      const closeIndex = raw.indexOf(')', index + 1)
+      if (closeIndex !== -1) {
+        const inner = raw.slice(index + 1, closeIndex)
+        if (isCoordinatePairText(inner)) {
+          index = closeIndex + 1
+          continue
+        }
+      }
+      withoutCoordinates += raw[index]
+      index += 1
+      continue
+    }
+
+    const inline = removeInlineCoordinatePair(raw, index)
+    if (inline) {
+      index = inline.endIndex
+      continue
+    }
+
+    withoutCoordinates += raw[index]
+    index += 1
+  }
+
+  withoutCoordinates = withoutCoordinates
+    .split(' ')
+    .filter(Boolean)
+    .join(' ')
+    .replace(' ,', ',')
+    .trim()
+
+  return withoutCoordinates || 'Location unavailable'
+}
+
+// eventsFromFlight - events from a flight
 function eventsFromFlight(flight: Flight): PlannerEvent[] {
   const events: PlannerEvent[] = [
     {
@@ -980,6 +1141,7 @@ function eventsFromFlight(flight: Flight): PlannerEvent[] {
   return events
 }
 
+// eventsFromHotel - events from a hotel
 function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
   return [
     {
@@ -1001,6 +1163,7 @@ function eventsFromHotel(hotel: Hotel): PlannerEvent[] {
   ]
 }
 
+// eventsFromActivity - events from an activity
 function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
   return [
     {
@@ -1011,21 +1174,10 @@ function eventsFromActivity(activity: Activity, day: string): PlannerEvent[] {
       location: activity.location ?? undefined,
       details: activity,
     },
-    ...(activity.endTime
-      ? [
-          {
-            id: `${activity.id}-end`,
-            type: 'activity' as const,
-            title: `${activity.name} (End)`,
-            time: activity.endTime,
-            location: activity.location ?? undefined,
-            details: activity,
-          },
-        ]
-      : []),
   ]
 }
 
+// eventsFromRentalCar - events from a rental car
 function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
   return [
     {
@@ -1045,6 +1197,7 @@ function eventsFromRentalCar(rental: RentalCar): PlannerEvent[] {
   ]
 }
 
+// eventsFromRideshare - events from a rideshare
 function eventsFromRideshare(rideshare: Rideshare): PlannerEvent[] {
   return [
     {
@@ -1057,6 +1210,25 @@ function eventsFromRideshare(rideshare: Rideshare): PlannerEvent[] {
   ]
 }
 
+// getPinIdForEvent - get the map pin ID corresponding to a planner event
+function getPinIdForEvent(ev: PlannerEvent): string | null {
+  if (!ev.details) return null
+  if (ev.type === 'activity') return (ev.details as Activity).id ?? null
+  if (ev.type === 'hotel') return (ev.details as Hotel).id ?? null
+  if (ev.type === 'flight') {
+    const f = ev.details as Flight
+    if (!f.id) return null
+    return ev.id.endsWith('-landing') ? `${f.id}-arr` : `${f.id}-dep`
+  }
+  if (ev.type === 'rideshare') {
+    const r = ev.details as Rideshare
+    if (!r.id) return null
+    return `${r.id}-pickup`
+  }
+  return null
+}
+
+// sortEvents - sort events by time
 function sortEvents(evts: PlannerEvent[]): PlannerEvent[] {
   return [...evts].sort(
     (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),

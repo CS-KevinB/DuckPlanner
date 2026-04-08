@@ -1,7 +1,11 @@
+/**
+ * trip-form.tsx - trip form component
+ */
 import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
@@ -38,6 +42,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getDateString } from '@/lib/utils'
 
+// DataSchema - trip data schema
 interface DataSchema {
   name: string
   startDate: string
@@ -49,6 +54,7 @@ interface DataSchema {
   imageFile?: File | undefined
 }
 
+// updateTrip - update a trip
 async function updateTrip({
   tripId,
   userId,
@@ -63,9 +69,11 @@ async function updateTrip({
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...data, userId }),
   })
+  if (!res.ok) throw new Error('Failed to update trip')
   return res.json()
 }
 
+// createTrip - create a trip
 async function createTrip({
   userId,
   data,
@@ -81,6 +89,7 @@ async function createTrip({
   return res.json()
 }
 
+// postTripImage - post a trip image
 async function postTripImage({
   tripId,
   image,
@@ -93,6 +102,7 @@ async function postTripImage({
   await fetch(`/api/trips/${tripId}/image`, { body: form, method: 'POST' })
 }
 
+// TripForm - trip form component
 export default function TripForm({
   initial,
   userId,
@@ -205,6 +215,7 @@ export default function TripForm({
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
     data.attendees = []
     tags.forEach((tag) => {
@@ -234,19 +245,24 @@ export default function TripForm({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="w-full">
+      <DialogTrigger asChild>
         {initial ? (
           initial.image ? (
-            <div data-testid="edit-trip-trigger" className="group relative">
+            <button
+              data-testid="edit-trip-trigger"
+              type="button"
+              className="group relative w-full"
+            >
               <img
                 src={initial.image}
                 alt={initial.name}
                 className="max-h-40 w-full object-cover group-hover:blur-2xl transition-all duration-300 cursor-pointer"
               />
               <SquarePen className="hidden h-5 w-5 text-white cursor-pointer group-hover:block absolute top-1/2 left-1/2" />
-            </div>
+            </button>
           ) : (
             <Button
+              type="button"
               data-testid="edit-trip-trigger"
               variant="outline"
               className="w-full h-40 cursor-pointer flex items-center justify-center rounded-t-md border-dashed border-gray-200 text-gray-500"
@@ -258,16 +274,15 @@ export default function TripForm({
             </Button>
           )
         ) : (
-          <div className="flex w-full sm:justify-end">
-            <Button
-              data-testid="create-trip-button"
-              className="whitespace-nowrap shrink-0 inline-flex items-center gap-2"
-            >
-              <span className="flex items-center gap-1">
-                <Plus className="size-4" /> Create New Trip
-              </span>
-            </Button>
-          </div>
+          <Button
+            data-testid="create-trip-button"
+            type="button"
+            className="ml-auto whitespace-nowrap shrink-0 inline-flex items-center gap-2"
+          >
+            <span className="flex items-center gap-1">
+              <Plus className="size-4" /> Create New Trip
+            </span>
+          </Button>
         )}
       </DialogTrigger>
       <DialogContent className="p-0 flex items-center justify-center w-full">
@@ -275,6 +290,9 @@ export default function TripForm({
           <DialogTitle className="text-lg font-bold mb-4 text-left">
             {initial ? 'Edit Trip' : 'Create New Trip'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Create a new trip or edit trip details.
+          </DialogDescription>
           <Form {...form}>
             <form
               className="space-y-3 w-full"

@@ -1,3 +1,6 @@
+/**
+ * toggle-group.tsx - toggle group component
+ */
 'use client'
 
 import * as React from 'react'
@@ -17,6 +20,7 @@ const ToggleGroupContext = React.createContext<
   spacing: 0,
 })
 
+// ToggleGroup - toggle group component
 function ToggleGroup({
   className,
   variant,
@@ -48,6 +52,7 @@ function ToggleGroup({
   )
 }
 
+// ToggleGroupItem - toggle group item component
 function ToggleGroupItem({
   className,
   children,

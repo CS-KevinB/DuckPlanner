@@ -83,7 +83,8 @@ code {
   --sidebar-foreground: var(--white);
   --sidebar-primary: var(--white);
   --sidebar-primary-foreground: var(--dark-blue);
-  --sidebar-accent: rgba(10, 74, 94, 0.1);
+  --sidebar-accent: rgba(255, 255, 255, 0.15);
+  --sidebar-accent-foreground: var(--white);
   --sidebar-border: rgba(255, 255, 255, 0.06);
   --sidebar-ring: rgba(10, 74, 94, 0.15);
 }
@@ -116,7 +117,8 @@ code {
   --sidebar-foreground: var(--white);
   --sidebar-primary: var(--white);
   --sidebar-primary-foreground: var(--dark-blue);
-  --sidebar-accent: rgba(255, 255, 255, 0.04);
+  --sidebar-accent: rgba(255, 255, 255, 0.15);
+  --sidebar-accent-foreground: var(--white);
   --sidebar-border: rgba(255, 255, 255, 0.04);
   --sidebar-ring: rgba(255, 255, 255, 0.12);
 }

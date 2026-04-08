@@ -1,5 +1,9 @@
+/**
+ * header.tsx - profile header
+ */
 import { Button } from '../ui/button'
 
+// ProfileHeader - profile header
 export function ProfileHeader({
   edit,
   setEdit,

@@ -1,3 +1,6 @@
+/**
+ * sign-up.tsx - sign up page
+ */
 import { authClient } from '@/lib/auth-client'
 import z from 'zod'
 import {
@@ -24,6 +27,8 @@ import {
 } from './ui/card'
 import { Calendar, MapPin, User } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { DEFAULT_HERO_IMAGE, fetchUnsplashHeroImage } from '@/lib/api/unsplash'
 
 const schema = z.object({
   email: z.string().email(),
@@ -35,8 +40,30 @@ const schema = z.object({
   name: z.string().min(1),
 })
 
+// SignUp - sign up page
 export function SignUp() {
   const navigate = useNavigate()
+  const [heroImage, setHeroImage] = useState(DEFAULT_HERO_IMAGE)
+
+  useEffect(() => {
+    let cancelled = false
+
+    fetchUnsplashHeroImage('travel planning map journey')
+      .then((url) => {
+        if (!cancelled) {
+          setHeroImage(url)
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load Unsplash hero image:', error)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // addUser - add user
   async function addUser(data: z.infer<typeof schema>) {
     const { email, password, name } = data
     await authClient.signUp.email(
@@ -76,33 +103,36 @@ export function SignUp() {
     },
   })
 
+  // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof schema>) {
     mutate(data)
   }
 
   return (
-    <div className="min-h-screen flex w-full">
+    <div className="min-h-screen flex w-full flex-col lg:flex-row">
       {/* Left Side - Hero Section */}
       <div
-        className="hidden lg:flex lg:flex-1 relative h-screen overflow-hidden"
+        className="relative h-56 overflow-hidden lg:flex lg:flex-1 lg:h-screen"
         style={{ backgroundColor: '#06394B' }}
       >
         <div className="absolute inset-0">
           <img
-            src="https://images.unsplash.com/photo-1488646953014-85cb44e25828?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx0cmF2ZWwlMjBwbGFubmluZyUyMG1hcCUyMGpvdXJuZXl8ZW58MXx8fHwxNzU4NzI3MTM5fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
+            src={heroImage}
             alt="Travel planning background"
             className="w-full h-full object-cover opacity-30"
           />
         </div>
-        <div className="relative z-10 flex flex-col justify-center px-12 text-white h-full">
+        <div className="relative z-10 flex h-full flex-col justify-center px-6 text-white lg:px-12">
           <div className="max-w-md text-left">
-            <h1 className="text-4xl mb-6">Welcome to Duck Planner</h1>
-            <p className="text-xl mb-8 text-white/90">
+            <h1 className="mb-3 text-2xl lg:mb-6 lg:text-4xl">
+              Welcome to Duck Planner
+            </h1>
+            <p className="mb-4 text-sm text-white/90 lg:mb-8 lg:text-xl">
               Plan your perfect trips with our comprehensive travel planning
               platform. Organize flights, hotels, activities, and create
               unforgettable memories.
             </p>
-            <div className="space-y-4">
+            <div className="hidden space-y-4 lg:block">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
                   <Calendar className="w-4 h-4" />
@@ -127,9 +157,9 @@ export function SignUp() {
       </div>
 
       {/* Right Side - Sign Up Form */}
-      <div className="flex-1 flex items-center justify-center bg-background h-screen">
+      <div className="flex flex-1 items-center justify-center bg-background lg:h-screen">
         <div className="w-full max-w-md p-8">
-          <div className="mb-8 text-center flex flex-col items-center lg:hidden lg:text-left">
+          <div className="mb-8 flex flex-col items-center text-center lg:hidden lg:text-left">
             <h2 className="text-2xl mb-2 font-semibold text-black">
               Create your account
             </h2>

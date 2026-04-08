@@ -1,3 +1,6 @@
+/**
+ * account-information.tsx - account information component
+ */
 import { User } from '@/lib/types'
 import { Card, CardContent } from '../../ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '../../ui/avatar'
@@ -14,6 +17,7 @@ import { useFormContext } from 'react-hook-form'
 import { Input } from '../../ui/input'
 import { PutBlobResult } from '@vercel/blob'
 
+// AccountInformation - account information component
 export function AccountInformation({
   user,
   edit,

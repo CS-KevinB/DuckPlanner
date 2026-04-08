@@ -1,3 +1,6 @@
+/**
+ * types.tsx - types for the frontend
+ */
 export type AuthContextProps = {
   session: Session | null
   isLoading: boolean

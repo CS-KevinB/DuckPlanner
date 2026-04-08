@@ -1,6 +1,10 @@
+/**
+ * trips.tsx - trips link
+ */
 import { Link } from '@tanstack/react-router'
 import { Calendar } from 'lucide-react'
 
+// Trips - trips link
 export function Trips() {
   return (
     <Link to="/trips" rel="noreferrer" className="w-full">

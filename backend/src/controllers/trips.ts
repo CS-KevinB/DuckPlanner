@@ -94,6 +94,11 @@ async function getTripImage(tripId: string) {
     return;
   }
 
+  // Only call head() for Vercel Blob URLs — other URLs (e.g. Unsplash) are returned as-is
+  if (!trip.image.includes("blob.vercel-storage.com")) {
+    return trip.image;
+  }
+
   const blob = await head(trip.image);
 
   return blob.url;

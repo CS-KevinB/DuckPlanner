@@ -1,3 +1,6 @@
+/**
+ * activity.ts - activity routes
+ */
 import { Router } from "express";
 import {
   getActivitiesByTrip,

@@ -1,3 +1,6 @@
+/**
+ * index.js - includes all routes
+ */
 import tripRouter from "./trips.js";
 import userRouter from "./users.js";
 import userPreferenceRouter from "./user-preferences.js";
@@ -7,6 +10,7 @@ import hotelRouter from "./hotel.js";
 import rentalCarRouter from "./rentalCar.js";
 import aiPlanRouter from "./aiPlan.js";
 import rideshareRouter from "./rideshare.js";
+import unsplashRouter from "./unsplash.js";
 export default class Routes {
   constructor(app) {
     app.use("/api/users", userRouter);
@@ -18,5 +22,6 @@ export default class Routes {
     app.use("/api/rentalCars", rentalCarRouter);
     app.use("/api/aiPlan", aiPlanRouter);
     app.use("/api/rideshare", rideshareRouter);
+    app.use("/api/unsplash", unsplashRouter);
   }
 }

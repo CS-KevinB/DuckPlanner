@@ -1,3 +1,6 @@
+/**
+ * auth.tsx - auth provider
+ */
 import { createContext, ReactNode, useContext } from 'react'
 import { useSession } from './lib/auth-client'
 import { AuthContextProps } from './lib/types'
@@ -18,6 +21,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   )
 }
 
+// useAuth - use auth hook
 export function useAuth() {
   const context = useContext(AuthContext)
   if (!context) {

@@ -74,6 +74,10 @@ function PlannerPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
+  const [selectedPinId, setSelectedPinId] = useState<string | null>(null)
+  const [highlightedEventId, setHighlightedEventId] = useState<string | null>(
+    null,
+  )
   const [openForm, setOpenForm] = useState<
     'none' | 'event' | 'flight' | 'hotel' | 'activity' | 'rental' | 'rideshare'
   >('none')
@@ -293,6 +297,18 @@ function PlannerPage() {
       ),
     )
     setOpenForm('rideshare')
+  }
+
+  // ------------------- Pin click handler -------------------
+
+  const handlePinClick = (pinId: string) => {
+    const event = events.find((ev) => getPinIdForEvent(ev) === pinId)
+    if (!event) return
+    setHighlightedEventId(event.id)
+    document
+      .getElementById(`event-${event.id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setTimeout(() => setHighlightedEventId(null), 2000)
   }
 
   // ------------------- Map pins -------------------
@@ -520,7 +536,9 @@ function PlannerPage() {
                   return (
                     <div
                       key={ev.id}
-                      className={`p-4 border rounded-lg transition-colors ${cardColorClasses}`}
+                      id={`event-${ev.id}`}
+                      className={`p-4 border rounded-lg transition-colors cursor-pointer ${cardColorClasses} ${highlightedEventId === ev.id ? 'ring-2 ring-inset ring-gray-700' : ''}`}
+                      onClick={() => setSelectedPinId(getPinIdForEvent(ev))}
                     >
                       <div className="flex items-center gap-3">
                         <button
@@ -913,7 +931,11 @@ function PlannerPage() {
 
       <div className="lg:w-96 sticky top-6 h-[calc(100vh-3rem)]">
         <div className="w-full h-full rounded-lg overflow-hidden shadow border bg-white">
-          <Map pins={[...tripPin, ...mapPins]} />
+          <Map
+            pins={[...tripPin, ...mapPins]}
+            selectedPinId={selectedPinId}
+            onPinClick={handlePinClick}
+          />
         </div>
       </div>
     </div>
@@ -1184,6 +1206,24 @@ function eventsFromRideshare(rideshare: Rideshare): PlannerEvent[] {
       details: rideshare,
     },
   ]
+}
+
+// getPinIdForEvent - get the map pin ID corresponding to a planner event
+function getPinIdForEvent(ev: PlannerEvent): string | null {
+  if (!ev.details) return null
+  if (ev.type === 'activity') return (ev.details as Activity).id ?? null
+  if (ev.type === 'hotel') return (ev.details as Hotel).id ?? null
+  if (ev.type === 'flight') {
+    const f = ev.details as Flight
+    if (!f.id) return null
+    return ev.id.endsWith('-landing') ? `${f.id}-arr` : `${f.id}-dep`
+  }
+  if (ev.type === 'rideshare') {
+    const r = ev.details as Rideshare
+    if (!r.id) return null
+    return `${r.id}-pickup`
+  }
+  return null
 }
 
 // sortEvents - sort events by time

@@ -91,10 +91,19 @@ const ICONS: Record<PinType, L.DivIcon> = {
 }
 
 // Map - map component
-export default function Map({ pins }: { pins: MapPin[] }) {
+export default function Map({
+  pins,
+  selectedPinId,
+  onPinClick,
+}: {
+  pins: MapPin[]
+  selectedPinId?: string | null
+  onPinClick?: (pinId: string) => void
+}) {
   const mapRef = useRef<L.Map | null>(null)
   const layerRef = useRef<L.LayerGroup | null>(null)
   const pathLayerRef = useRef<L.LayerGroup | null>(null)
+  const markersRef = useRef<Record<string, L.Marker>>({})
 
   const allTypes: PinType[] = [
     'activity',
@@ -150,8 +159,9 @@ export default function Map({ pins }: { pins: MapPin[] }) {
       (p) => p.lat != null && p.lng != null && visible[p.type],
     )
 
+    const newMarkers: Record<string, L.Marker> = {}
     visiblePins.forEach((p) => {
-      L.marker([p.lat!, p.lng!], { icon: ICONS[p.type] })
+      const marker = L.marker([p.lat!, p.lng!], { icon: ICONS[p.type] })
         .addTo(layer)
         .bindTooltip(p.name, {
           direction: 'top',
@@ -164,7 +174,14 @@ export default function Map({ pins }: { pins: MapPin[] }) {
               : ''
           }`,
         )
+      if (p.id) {
+        newMarkers[p.id] = marker
+        if (onPinClick) {
+          marker.on('click', () => onPinClick(p.id!))
+        }
+      }
     })
+    markersRef.current = newMarkers
 
     if (visiblePins.length === 1) {
       map.setView([visiblePins[0].lat!, visiblePins[0].lng!], 10)
@@ -177,6 +194,16 @@ export default function Map({ pins }: { pins: MapPin[] }) {
       )
     }
   }, [pins, visible])
+
+  // Open popup for selected pin
+  useEffect(() => {
+    if (!selectedPinId || !mapRef.current) return
+    const marker = markersRef.current[selectedPinId]
+    if (marker) {
+      mapRef.current.panTo(marker.getLatLng())
+      marker.openPopup()
+    }
+  }, [selectedPinId])
 
   // Route drawing
   useEffect(() => {

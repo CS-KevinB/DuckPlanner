@@ -1,6 +1,6 @@
 describe("The Login Page", () => {
   it("successfully loads", () => {
-    cy.visit("/");
+    cy.visit("/login");
   });
 });
 

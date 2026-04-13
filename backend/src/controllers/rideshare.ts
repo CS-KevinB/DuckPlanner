@@ -111,7 +111,7 @@ export async function updateRideshare(req: Request, res: Response) {
     if (pickupTime !== undefined)
       data.pickupTime = pickupTime ? new Date(pickupTime) : null;
     if (pickupLocation !== undefined) {
-      data.pickupLocation = pickupLocation ?? null;
+      data.pickupLocation = pickupLocation || null;
       const pickupLoc = pickupLocation
         ? await osmGeocode(pickupLocation)
         : null;
@@ -119,7 +119,7 @@ export async function updateRideshare(req: Request, res: Response) {
       data.pickupLng = pickupLoc?.lng ?? null;
     }
     if (dropoffLocation !== undefined) {
-      data.dropoffLocation = dropoffLocation ?? null;
+      data.dropoffLocation = dropoffLocation || null;
       const dropoffLoc = dropoffLocation
         ? await osmGeocode(dropoffLocation)
         : null;

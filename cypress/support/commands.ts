@@ -72,6 +72,7 @@ Cypress.Commands.add("seedUser", (email, password, name) => {
 });
 
 Cypress.Commands.add("loginProgrammatic", (email, password) => {
+  cy.visit("/login");
   cy.request({
     method: "POST",
     url: "http://localhost:3000/api/auth/sign-in/email",

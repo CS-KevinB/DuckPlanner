@@ -123,6 +123,7 @@ export async function editActivity(req: Request, res: Response) {
     if (!activityId || Array.isArray(activityId)) {
       return res.status(400).json({ error: "Activity ID is required" });
     }
+    const name = String(req.body?.name ?? "").trim();
     const location = String(req.body?.location ?? "").trim();
     const geocodeQuery = location || name;
 

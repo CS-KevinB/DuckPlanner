@@ -243,8 +243,23 @@ export default function TripForm({
     }
   }, [attendees])
 
+  const handleClose = () => {
+    form.reset()
+    setTags(attendees?.map((a) => ({ text: a.email, id: a.id })) ?? [])
+    setDateRange({
+      from: initial?.startDate ? new Date(initial.startDate) : new Date(),
+      to: initial?.endDate ? new Date(initial.endDate) : new Date(),
+    })
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) handleClose()
+        setOpen(isOpen)
+      }}
+    >
       <DialogTrigger asChild>
         {initial ? (
           initial.image ? (
@@ -478,7 +493,22 @@ export default function TripForm({
                 <Button
                   type="button"
                   className="px-4 bg-gray text-primary hover:bg-input hover:text-current py-2 border"
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    form.reset()
+                    setTags(
+                      attendees?.map((a) => ({ text: a.email, id: a.id })) ??
+                        [],
+                    )
+                    setDateRange({
+                      from: initial?.startDate
+                        ? new Date(initial.startDate)
+                        : new Date(),
+                      to: initial?.endDate
+                        ? new Date(initial.endDate)
+                        : new Date(),
+                    })
+                    setOpen(false)
+                  }}
                 >
                   Cancel
                 </Button>

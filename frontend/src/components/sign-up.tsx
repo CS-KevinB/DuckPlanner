@@ -68,7 +68,7 @@ export function SignUp() {
 
       {
         onSuccess: () => {
-          navigate({ to: '/' })
+          navigate({ to: '/login' })
         },
         onError: (ctx) => {
           throw ctx.error

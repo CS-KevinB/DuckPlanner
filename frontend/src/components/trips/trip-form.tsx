@@ -162,6 +162,9 @@ export default function TripForm({
     mutationFn: createTrip,
     onSuccess: (createdTrip) => {
       queryClient.invalidateQueries({ queryKey: ['trips', userId] })
+      queryClient.invalidateQueries({
+        queryKey: ['trip-attendees', createdTrip.id],
+      })
       toast.success(`Created trip ${createdTrip.name} successfully`)
     },
     onError: (error) => {

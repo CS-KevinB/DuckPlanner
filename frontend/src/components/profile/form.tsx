@@ -76,6 +76,9 @@ async function updatePassword({
       onSuccess: () => {
         toast.success('Password updated successfully')
       },
+      onError: () => {
+        toast.error('Failed to update password')
+      },
     },
   })
 }
@@ -240,13 +243,6 @@ export function ProfileForm({ user }: { user: User }) {
 
   const { mutate: changePassword } = useMutation({
     mutationFn: updatePassword,
-    onSuccess: () => {
-      toast.success('Password updated successfully')
-    },
-    onError: (error) => {
-      toast.error('Failed to update password')
-      console.error(error)
-    },
   })
 
   const { mutate: updatePhoneNumber } = useMutation({
@@ -330,14 +326,18 @@ export function ProfileForm({ user }: { user: User }) {
           newPass: data.user.newPassword,
         })
       }
-      if (dirtyFields.user?.phoneNumber && data.user.phoneNumber) {
+      if (dirtyFields.user?.phoneNumber) {
         updatePhoneNumber({
           userId: userId,
-          phoneNumber: data.user.phoneNumber,
+          phoneNumber: data.user.phoneNumber ?? '',
         })
       }
-      if (dirtyFields.user?.lastName && data.user.lastName) {
-        updateLastName({ userId: userId, lastName: data.user.lastName })
+      if (dirtyFields.user && dirtyFields.user.lastName) {
+        updateLastName({ userId: userId, lastName: data.user.lastName ?? '' })
+      }
+      if (dirtyFields.user?.newPassword && !data.user?.currentPassword) {
+        data.user.newPassword = ''
+        toast.error('Current password is required')
       }
       if (
         dirtyFields.preferences &&
@@ -349,11 +349,11 @@ export function ProfileForm({ user }: { user: User }) {
       ) {
         updatePrefs({ userId: userId, preferences: data.preferences })
       }
+      form.reset()
     } catch (error) {
       console.error(error)
       toast.error('Failed to update preferences')
     }
-    form.reset()
   }
 
   return (

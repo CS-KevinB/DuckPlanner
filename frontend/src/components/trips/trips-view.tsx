@@ -63,9 +63,6 @@ export default function TripsView({ userId }: { userId: string }) {
 
       <Sheet open={plannerOpen} onOpenChange={setPlannerOpen}>
         <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2">
-          <span className="hidden md:inline-flex rounded-full border bg-background/95 px-3.5 py-1 text-s font-medium text-foreground shadow-sm backdrop-blur">
-            AI
-          </span>
           <SheetTrigger asChild>
             <Button
               type="button"

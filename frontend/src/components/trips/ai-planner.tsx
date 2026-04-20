@@ -49,7 +49,13 @@ function toLocalYMD(date: Date) {
 }
 
 // AIPlanner - AI planner component
-export default function AIPlanner({ userId }: { userId: string }) {
+export default function AIPlanner({
+  userId,
+  onPlanCreated,
+}: {
+  userId: string
+  onPlanCreated?: () => void
+}) {
   const form = useForm({
     defaultValues: { userText: '', startDate: '', endDate: '' },
   })
@@ -86,6 +92,7 @@ export default function AIPlanner({ userId }: { userId: string }) {
           )
         }
         toast.success('Plan generated — opening trip')
+        onPlanCreated?.()
         navigate({ to: '/planner/$tripId', params: { tripId } })
       } else {
         toast.error('No trip returned from API')

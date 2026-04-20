@@ -220,23 +220,39 @@ export default function TripForm({
 
   // onSubmit - handle form submission
   async function onSubmit(data: z.infer<typeof formSchema>) {
-    data.attendees = []
-    tags.forEach((tag) => {
-      data.attendees.push(tag.text)
-    })
+    const validEmails = new Set(users?.map((u: User) => u.email) ?? [])
+
+    const cleanedAttendees = tags.map((tag) => tag.text.trim())
+
+    const invalidEmails = cleanedAttendees.filter(
+      (email) => !validEmails.has(email),
+    )
+
+    if (invalidEmails.length > 0) {
+      toast.error(`Invalid emails: ${invalidEmails.join(', ')}`)
+      return
+    }
+
+    data.attendees = cleanedAttendees
+
     if (initial) {
       const editedTrip = await handleEdit.mutateAsync({
         tripId: initial.id,
         userId,
         data,
       })
-      if (data.imageFile)
+
+      if (data.imageFile) {
         updateImage({ tripId: editedTrip.id, image: data.imageFile })
+      }
     } else {
       const createdTrip = await handleCreate.mutateAsync({ userId, data })
-      if (data.imageFile)
+
+      if (data.imageFile) {
         updateImage({ tripId: createdTrip.id, image: data.imageFile })
+      }
     }
+
     setOpen(false)
     form.reset()
   }

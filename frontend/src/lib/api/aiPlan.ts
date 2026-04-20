@@ -9,10 +9,12 @@ export async function createAIPlan(
   startDate?: string,
   endDate?: string,
 ) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
   const res = await fetch('/api/aiPlan/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, userText, startDate, endDate }),
+    body: JSON.stringify({ userId, userText, startDate, endDate, timeZone }),
   })
 
   if (!res.ok) {

@@ -168,6 +168,106 @@ function hasExplicitDowntimeRequest(userText: string): boolean {
   );
 }
 
+// hasExplicitTimePreference - check if the user text contains explicit timing hints
+function hasExplicitTimePreference(userText: string): boolean {
+  const lower = userText.toLowerCase();
+  return (
+    /\b\d{1,2}(:\d{2})?\s?(am|pm)\b/.test(lower) ||
+    /\b([01]?\d|2[0-3]):[0-5]\d\b/.test(lower) ||
+    lower.includes("morning") ||
+    lower.includes("afternoon") ||
+    lower.includes("evening") ||
+    lower.includes("night") ||
+    lower.includes("sunrise") ||
+    lower.includes("sunset")
+  );
+}
+
+// isValidIanaTimeZone - verify a timezone string is valid
+function isValidIanaTimeZone(value: string): boolean {
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type ZonedParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+// getZonedParts - extract date/time parts for a Date in a given timezone
+function getZonedParts(date: Date, timeZone: string): ZonedParts {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+
+  const parts = formatter.formatToParts(date);
+  const getPart = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value ?? "0");
+
+  return {
+    year: getPart("year"),
+    month: getPart("month"),
+    day: getPart("day"),
+    hour: getPart("hour"),
+    minute: getPart("minute"),
+    second: getPart("second"),
+  };
+}
+
+// zonedDateTimeToUtcIso - convert a local timezone wall-clock datetime to UTC ISO
+function zonedDateTimeToUtcIso(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timeZone: string,
+): string {
+  try {
+    let utcMillis = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+
+    // Iterate to account for timezone offset and DST transitions.
+    for (let i = 0; i < 3; i++) {
+      const zoned = getZonedParts(new Date(utcMillis), timeZone);
+      const targetAsUtc = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+      const zonedAsUtc = Date.UTC(
+        zoned.year,
+        zoned.month - 1,
+        zoned.day,
+        zoned.hour,
+        zoned.minute,
+        zoned.second,
+        0,
+      );
+      const diff = targetAsUtc - zonedAsUtc;
+      if (diff === 0) break;
+      utcMillis += diff;
+    }
+
+    return new Date(utcMillis).toISOString();
+  } catch {
+    // Fallback to UTC conversion if timezone math fails at runtime.
+    return new Date(
+      Date.UTC(year, month - 1, day, hour, minute, 0, 0),
+    ).toISOString();
+  }
+}
+
 // isoAtUtcHour - convert a date and time to an ISO string
 function isoAtUtcHour(day: Date, hour: number, minute = 0): string {
   return new Date(
@@ -181,6 +281,23 @@ function isoAtUtcHour(day: Date, hour: number, minute = 0): string {
       0,
     ),
   ).toISOString();
+}
+
+// isoAtTimeZoneHour - create an ISO datetime for a trip day at a local timezone hour
+function isoAtTimeZoneHour(
+  day: Date,
+  hour: number,
+  minute: number,
+  timeZone: string,
+): string {
+  const year = day.getUTCFullYear();
+  const month = day.getUTCMonth() + 1;
+  const date = day.getUTCDate();
+  try {
+    return zonedDateTimeToUtcIso(year, month, date, hour, minute, timeZone);
+  } catch {
+    return isoAtUtcHour(day, hour, minute);
+  }
 }
 
 // resolveFirstGeocodedPlace - resolve the first geocoded place in a list
@@ -282,7 +399,7 @@ async function fetchUnsplashTripImage(
 
 // generatePlanFromText - generate a trip plan from a user text
 export async function generatePlanFromText(req: Request, res: Response) {
-  const { userText, userId, startDate, endDate } = req.body;
+  const { userText, userId, startDate, endDate, timeZone } = req.body;
 
   // verify a prompt and user ID are sent
   if (!userText || !userId) {
@@ -291,6 +408,17 @@ export async function generatePlanFromText(req: Request, res: Response) {
   }
 
   try {
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+      return;
+    }
+
+    const requestedTimeZone = String(timeZone || "").trim();
+    const effectiveTimeZone = isValidIanaTimeZone(requestedTimeZone)
+      ? requestedTimeZone
+      : "UTC";
+    const userSpecifiedTime = hasExplicitTimePreference(String(userText));
+
     const uid = String(userId);
     const userPreferences = await prisma.userPreferences.findMany({
       where: { userId: uid },
@@ -351,6 +479,8 @@ Requirements:
 - Include transportation planning (flights, rideshares, or rental cars) where appropriate.
 - Include meals every day (breakfast, lunch, dinner) as activities.
 - Include hotel room preference alignment (roomType should reflect preferences if present).
+- The traveler's timezone is ${effectiveTimeZone}.
+- If the user does not specify times, start daytime plans at a reasonable local hour (around 09:00 local time, and generally not before 08:00 for normal sightseeing activities).
 - Use only real-world places that currently exist. Do not invent restaurant, attraction, or hotel names.
 - For each activity and meal, include a specific place name/address in the location field.
 - For each activity, include approximate latitude/longitude coordinates for the location when possible.
@@ -418,8 +548,19 @@ Extract and return a JSON object with the following structure:
 Return ONLY valid JSON, no markdown formatting or extra text.`;
     // call Gemini API
     const model = genAI.getGenerativeModel({ model: MODEL });
-    const result = await model.generateContent(prompt);
-    const responseText = result.response.text();
+    let responseText = "";
+    try {
+      const result = await model.generateContent(prompt);
+      responseText = result.response.text();
+    } catch (error: any) {
+      console.error("Gemini request failed:", error);
+      res.status(502).json({
+        error:
+          String(error?.message || "Gemini request failed") ||
+          "Gemini request failed",
+      });
+      return;
+    }
 
     // parse the JSON response
     let parsedPlan;
@@ -501,6 +642,76 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
       ? parsedPlan.rideshares
       : [];
 
+    if (!userSpecifiedTime) {
+      for (const activity of parsedPlan.activities as any[]) {
+        try {
+          if (isMealName(String(activity?.name || ""))) {
+            continue;
+          }
+
+          const parsedStart = parseOptionalDate(activity?.startTime);
+          const parsedEnd = parseOptionalDate(activity?.endTime);
+          const anchorDate = parsedStart || parsedEnd || parsedStartDate;
+          const zonedAnchor = getZonedParts(anchorDate, effectiveTimeZone);
+
+          if (!parsedStart) {
+            const defaultStartIso = zonedDateTimeToUtcIso(
+              zonedAnchor.year,
+              zonedAnchor.month,
+              zonedAnchor.day,
+              9,
+              0,
+              effectiveTimeZone,
+            );
+            activity.startTime = defaultStartIso;
+            if (!parsedEnd) {
+              activity.endTime = zonedDateTimeToUtcIso(
+                zonedAnchor.year,
+                zonedAnchor.month,
+                zonedAnchor.day,
+                11,
+                0,
+                effectiveTimeZone,
+              );
+            }
+            continue;
+          }
+
+          const startLocal = getZonedParts(parsedStart, effectiveTimeZone);
+          if (startLocal.hour >= 8) {
+            continue;
+          }
+
+          const durationMs =
+            parsedEnd && parsedEnd.getTime() > parsedStart.getTime()
+              ? parsedEnd.getTime() - parsedStart.getTime()
+              : 2 * 60 * 60 * 1000;
+
+          const adjustedStart = zonedDateTimeToUtcIso(
+            startLocal.year,
+            startLocal.month,
+            startLocal.day,
+            9,
+            0,
+            effectiveTimeZone,
+          );
+
+          const adjustedEnd = new Date(
+            new Date(adjustedStart).getTime() + durationMs,
+          ).toISOString();
+
+          activity.startTime = adjustedStart;
+          activity.endTime = adjustedEnd;
+        } catch (error) {
+          console.warn("Skipping local-time normalization for activity", {
+            name: activity?.name,
+            startTime: activity?.startTime,
+            error,
+          });
+        }
+      }
+    }
+
     if (!hasExplicitDowntimeRequest(String(userText))) {
       const tripDays = listTripDays(parsedStartDate, parsedEndDate);
 
@@ -535,8 +746,8 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           parsedPlan.activities.push({
             name: "Breakfast",
             location: anchorLocation || null,
-            startTime: isoAtUtcHour(day, 8, 0),
-            endTime: isoAtUtcHour(day, 9, 0),
+            startTime: isoAtTimeZoneHour(day, 8, 0, effectiveTimeZone),
+            endTime: isoAtTimeZoneHour(day, 9, 0, effectiveTimeZone),
             notes: "Auto-added meal to complete daily itinerary",
           });
         }
@@ -545,8 +756,8 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           parsedPlan.activities.push({
             name: "Lunch",
             location: anchorLocation || null,
-            startTime: isoAtUtcHour(day, 12, 30),
-            endTime: isoAtUtcHour(day, 13, 30),
+            startTime: isoAtTimeZoneHour(day, 12, 30, effectiveTimeZone),
+            endTime: isoAtTimeZoneHour(day, 13, 30, effectiveTimeZone),
             notes: "Auto-added meal to complete daily itinerary",
           });
         }
@@ -555,18 +766,29 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           parsedPlan.activities.push({
             name: "Dinner",
             location: anchorLocation || null,
-            startTime: isoAtUtcHour(day, 19, 0),
-            endTime: isoAtUtcHour(day, 20, 30),
+            startTime: isoAtTimeZoneHour(day, 19, 0, effectiveTimeZone),
+            endTime: isoAtTimeZoneHour(day, 20, 30, effectiveTimeZone),
             notes: "Auto-added meal to complete daily itinerary",
           });
         }
 
         if (!hasNonMealActivity) {
+          const defaultStartHour = userSpecifiedTime ? 10 : 9;
           parsedPlan.activities.push({
             name: "Local exploration",
             location: anchorLocation || null,
-            startTime: isoAtUtcHour(day, 10, 0),
-            endTime: isoAtUtcHour(day, 12, 0),
+            startTime: isoAtTimeZoneHour(
+              day,
+              defaultStartHour,
+              0,
+              effectiveTimeZone,
+            ),
+            endTime: isoAtTimeZoneHour(
+              day,
+              defaultStartHour + 2,
+              0,
+              effectiveTimeZone,
+            ),
             notes: "Auto-added to ensure each trip day has planned activities",
           });
         }
@@ -882,8 +1104,22 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
           data: {
             tripId: trip.id,
             name: "Local exploration",
-            startTime: new Date(isoAtUtcHour(day, 10, 0)),
-            endTime: new Date(isoAtUtcHour(day, 12, 0)),
+            startTime: new Date(
+              isoAtTimeZoneHour(
+                day,
+                userSpecifiedTime ? 10 : 9,
+                0,
+                effectiveTimeZone,
+              ),
+            ),
+            endTime: new Date(
+              isoAtTimeZoneHour(
+                day,
+                userSpecifiedTime ? 12 : 11,
+                0,
+                effectiveTimeZone,
+              ),
+            ),
             notes: "Auto-added to ensure each trip day has planned activities",
             location: anchorLocation || destination || null,
             lat: fallbackCoords?.lat ?? null,
@@ -942,6 +1178,10 @@ Return ONLY valid JSON, no markdown formatting or extra text.`;
     res.json(savedPlan);
   } catch (error: any) {
     console.error("generatePlanFromText error:", error);
-    res.status(500).json({ error: "Internal server error" });
+    const message =
+      process.env.NODE_ENV !== "production"
+        ? String(error?.message || error)
+        : "Internal server error";
+    res.status(500).json({ error: message });
   }
 }

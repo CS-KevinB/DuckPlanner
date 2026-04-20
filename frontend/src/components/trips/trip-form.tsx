@@ -165,7 +165,7 @@ export default function TripForm({
       queryClient.invalidateQueries({
         queryKey: ['trip-attendees', createdTrip.id],
       })
-      toast.success(`Created trip ${createdTrip.name} successfully`)
+      toast.success(`Created trip successfully`)
     },
     onError: (error) => {
       toast.error('Failed to create trip')
@@ -238,6 +238,7 @@ export default function TripForm({
         updateImage({ tripId: createdTrip.id, image: data.imageFile })
     }
     setOpen(false)
+    form.reset()
   }
 
   useEffect(() => {

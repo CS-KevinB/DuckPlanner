@@ -208,6 +208,8 @@ model TripAttendee {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@map("trip_attendee")
+  @@unique([userId, tripId])
+
 }
 
 model RentalCar {

@@ -25,6 +25,7 @@ import {
   Clock,
   Hotel as HotelIcon,
   MapPin,
+  MapPinned,
   Plane,
   Edit2,
   Trash2,
@@ -457,6 +458,84 @@ function PlannerPage() {
     }
   }
 
+  const getGoogleMapsLinkForEvent = (event: PlannerEvent) => {
+    const makeQueryUrl = (query?: string | null) => {
+      const normalized = String(query ?? '').trim()
+      if (!normalized) return null
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(normalized)}`
+    }
+
+    const makeCoordinateUrl = (lat?: number | null, lng?: number | null) => {
+      if (lat == null || lng == null) return null
+      return makeQueryUrl(`${lat},${lng}`)
+    }
+
+    if (!event.details) {
+      return makeQueryUrl(event.location)
+    }
+
+    if (event.type === 'activity') {
+      const activity = event.details as Activity
+      return (
+        makeCoordinateUrl(activity.lat, activity.lng) ??
+        makeQueryUrl(activity.location) ??
+        makeQueryUrl(activity.name)
+      )
+    }
+
+    if (event.type === 'hotel') {
+      const hotel = event.details as Hotel & {
+        lat?: number | null
+        lng?: number | null
+      }
+      return (
+        makeCoordinateUrl(hotel.lat, hotel.lng) ?? makeQueryUrl(hotel.address)
+      )
+    }
+
+    if (event.type === 'rental') {
+      const rental = event.details as RentalCar
+      return makeQueryUrl(rental.name) ?? makeQueryUrl(event.title)
+    }
+
+    if (event.type === 'rideshare') {
+      const rideshare = event.details as Rideshare
+      const isDropoff = event.id.endsWith('-dropoff')
+      if (isDropoff) {
+        return (
+          makeCoordinateUrl(rideshare.dropoffLat, rideshare.dropoffLng) ??
+          makeQueryUrl(rideshare.dropoffLocation) ??
+          makeQueryUrl(rideshare.providerName)
+        )
+      }
+
+      return (
+        makeCoordinateUrl(rideshare.pickupLat, rideshare.pickupLng) ??
+        makeQueryUrl(rideshare.pickupLocation) ??
+        makeQueryUrl(rideshare.providerName)
+      )
+    }
+
+    if (event.type === 'flight') {
+      const flight = event.details as Flight
+      const isArrival = event.id.endsWith('-landing')
+
+      if (isArrival) {
+        return (
+          makeCoordinateUrl(flight.arrivalLat, flight.arrivalLng) ??
+          makeQueryUrl(flight.arrivalAirport)
+        )
+      }
+
+      return (
+        makeCoordinateUrl(flight.departureLat, flight.departureLng) ??
+        makeQueryUrl(flight.departureAirport)
+      )
+    }
+
+    return makeQueryUrl(event.location)
+  }
+
   return (
     <div className="lg:p-6 lg:flex lg:gap-6 py-8 px-3">
       <div className="lg:flex-1 lg:space-y-6 flex flex-col gap-4 mb-6">
@@ -532,6 +611,7 @@ function PlannerPage() {
                             : 'bg-blue-50 border-blue-100 hover:bg-blue-100'
 
                   const isHotel = ev.type === 'hotel'
+                  const googleMapsLink = getGoogleMapsLinkForEvent(ev)
 
                   return (
                     <div
@@ -571,6 +651,19 @@ function PlannerPage() {
 
                         {ev.type === 'flight' && (
                           <div className="flex items-center gap-2">
+                            {googleMapsLink && (
+                              <a
+                                href={googleMapsLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="p-2 hover:bg-blue-200 rounded-md transition-colors"
+                                title="Open in Google Maps"
+                                aria-label="Open in Google Maps"
+                              >
+                                <MapPinned className="w-4 h-4 text-gray-600" />
+                              </a>
+                            )}
                             <button
                               onClick={() => handleEditFlight(ev)}
                               className="p-2 hover:bg-blue-200 rounded-md transition-colors"
@@ -591,6 +684,19 @@ function PlannerPage() {
                         )}
                         {ev.type === 'hotel' && (
                           <div className="flex items-center gap-2">
+                            {googleMapsLink && (
+                              <a
+                                href={googleMapsLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="p-2 hover:bg-green-200 rounded-md transition-colors"
+                                title="Open in Google Maps"
+                                aria-label="Open in Google Maps"
+                              >
+                                <MapPinned className="w-4 h-4 text-gray-600" />
+                              </a>
+                            )}
                             <button
                               data-testid="edit-hotel-trigger"
                               onClick={() => handleEditHotel(ev)}
@@ -613,6 +719,19 @@ function PlannerPage() {
                         )}
                         {ev.type === 'activity' && (
                           <div className="flex items-center gap-2">
+                            {googleMapsLink && (
+                              <a
+                                href={googleMapsLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="p-2 hover:bg-purple-200 rounded-md transition-colors"
+                                title="Open in Google Maps"
+                                aria-label="Open in Google Maps"
+                              >
+                                <MapPinned className="w-4 h-4 text-gray-600" />
+                              </a>
+                            )}
                             <button
                               onClick={() => handleEditActivity(ev)}
                               className="p-2 hover:bg-purple-200 rounded-md transition-colors"
@@ -633,6 +752,19 @@ function PlannerPage() {
                         )}
                         {ev.type === 'rental' && (
                           <div className="flex items-center gap-2">
+                            {googleMapsLink && (
+                              <a
+                                href={googleMapsLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="p-2 hover:bg-orange-200 rounded-md transition-colors"
+                                title="Open in Google Maps"
+                                aria-label="Open in Google Maps"
+                              >
+                                <MapPinned className="w-4 h-4 text-gray-600" />
+                              </a>
+                            )}
                             <button
                               onClick={() => handleEditRental(ev)}
                               className="p-2 hover:bg-orange-200 rounded-md transition-colors"
@@ -655,6 +787,19 @@ function PlannerPage() {
                         )}
                         {ev.type === 'rideshare' && (
                           <div className="flex items-center gap-2">
+                            {googleMapsLink && (
+                              <a
+                                href={googleMapsLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="p-2 hover:bg-red-200 rounded-md transition-colors"
+                                title="Open in Google Maps"
+                                aria-label="Open in Google Maps"
+                              >
+                                <MapPinned className="w-4 h-4 text-gray-600" />
+                              </a>
+                            )}
                             <button
                               onClick={() => handleEditRideshare(ev)}
                               className="p-2 hover:bg-red-200 rounded-md transition-colors"

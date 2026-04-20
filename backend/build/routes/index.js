@@ -1,6 +1,3 @@
-/**
- * index.js - includes all routes
- */
 import tripRouter from "./trips.js";
 import userRouter from "./users.js";
 import userPreferenceRouter from "./user-preferences.js";
